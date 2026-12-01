@@ -8,9 +8,9 @@ const WA = "https://wa.me/233537314125";
 const COMMUNITY = "https://whatsapp.com/channel/0029VaTrnsZEgGfFXkIcjt1M";
 
 const NETWORKS = [
-  { name: "MTN", label: "MTN", note: "Everyday & non-expiry bundles", image: "images/mtn.png", color: "#ffcc00" },
-  { name: "TELECEL", label: "Telecel", note: "Big bundles, fair prices", image: "images/telecel.png", color: "#ff4d4d" },
-  { name: "AIRTELTIGO", label: "AirtelTigo", note: "iShare & BigTime bundles", image: "images/airteltigo.png", color: "#3b82f6" },
+  { name: "MTN", label: "MTN", note: "Everyday & non-expiry bundles", image: "images/mtn.png", color: "#ffcc00", tile: "#FFCC00", ink: "#16130a" },
+  { name: "TELECEL", label: "Telecel", note: "Big bundles, fair prices", image: "images/telecel.png", color: "#ff4d4d", tile: "#FF5A5A", ink: "#ffffff" },
+  { name: "AIRTELTIGO", label: "AirtelTigo", note: "iShare & BigTime bundles", image: "images/airteltigo.png", color: "#3b82f6", tile: "#4D9AFF", ink: "#ffffff" },
 ];
 
 const RULES = [
@@ -94,7 +94,7 @@ export default function Home({ setPage }) {
         <p className="hm-lead">Pick a network. Pay with Paystack. The bundle lands on the number automatically.</p>
         <div className="hm-nets">
           {NETWORKS.map((n) => (
-            <button key={n.name} className="hm-net" onClick={() => pickNetwork(n)} style={{ "--c": n.color }}>
+            <button key={n.name} className="hm-net" onClick={() => pickNetwork(n)} style={{ "--c": n.color, "--tile": n.tile, "--ink": n.ink }}>
               <span className="hm-logo">
                 {!imgErrors[n.name] ? (
                   <img src={asset(n.image)} alt="" onError={() => setImgErrors((p) => ({ ...p, [n.name]: true }))} />
@@ -196,10 +196,13 @@ const CSS = `
 .hm-buy h1 { font-size: 30px; line-height: 1.1; margin: 0 0 6px; }
 .hm-lead { color: var(--muted); font-size: 14.5px; line-height: 1.5; max-width: 46ch; }
 .hm-nets { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
-.hm-net { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; text-align: left;
-  border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
-.hm-net:hover { border-color: var(--c); }
-.hm-logo { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; overflow: hidden; background: #fff1; flex-shrink: 0; }
+.hm-net { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 14px; text-align: left;
+  border-radius: 18px; border: 0; background: var(--tile); color: var(--ink); transition: transform .12s, filter .12s; }
+.hm-net:hover { filter: brightness(1.06); }
+.hm-net:active { transform: scale(.98); }
+.hm-net .hm-net-t small { color: var(--ink); opacity: .8; }
+.hm-net .hm-go { color: var(--ink); }
+.hm-logo { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; overflow: hidden; background: #fff; flex-shrink: 0; }
 .hm-logo img { width: 100%; height: 100%; object-fit: cover; }
 .hm-logo i { font-style: normal; font-weight: 800; font-size: 18px; color: var(--c); }
 .hm-net-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }

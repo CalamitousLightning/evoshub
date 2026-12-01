@@ -299,10 +299,17 @@ function toChainNumber(v) {
 const IS_PHONE = typeof navigator !== 'undefined' && /android|iphone|ipad|ipod/i.test(navigator.userAgent || '');
 async function withWalletRedirect(entry, fn, delayMs = 1500) {
     if (!IS_PHONE || !entry || !entry.appkit) return fn();
-    nudgeAppKitConnection();
+    // waitForRelay only restarts the connection when it is actually down. Restarting a healthy one right before
+    // sending drops the request, which left the wallet open with nothing to approve.
     await waitForRelay(4000);
-    const timer = setTimeout(() => { openChosenWalletApp(); }, delayMs);     // lets the request leave the page first
-    try { return await fn(); } finally { clearTimeout(timer); }
+    // WalletConnect already opens the wallet at the pending request when it sends one. Jumping to the wallet again
+    // would land on its home screen with no request, so only do it when this page is still in front after a moment.
+    const timer = setTimeout(() => { if (document.visibilityState === 'visible') openChosenWalletApp(); }, delayMs);
+    const noticeEl = $('chainWalletNotice');
+    const help = noticeEl ? h('span', {}, ' Approve the request in your wallet app. ',
+        h('button', { type: 'button', class: 'btn btn-sm', text: 'Open my wallet', onclick: () => { openChosenWalletApp(); } })) : null;
+    if (help) noticeEl.append(help);
+    try { return await fn(); } finally { clearTimeout(timer); if (help) help.remove(); }
 }
 
 function hexToInt(v) { return toChainNumber(v); }
@@ -1665,7 +1672,7 @@ function initChainPanel() {
     if (CFG.autoOpen) openChainTab();
     returnToWalletScreen();
     // Back from the wallet app without a reload (tab was only in the background): finish the link too.
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nudgeAppKitConnection(); if (document.visibilityState === 'visible' && linkPendingFresh()) { nudgeAppKitConnection(); resumePendingBnbLink(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && linkPendingFresh()) { nudgeAppKitConnection(); resumePendingBnbLink(); } });
 }
 
 if (document.readyState === 'loading') {

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import API, { verifyNumber } from "../api";
+import { asset } from "../lib/basePath";
 import { getCachedPrices, subscribePrices, refreshPrices, startAutoRefresh } from "../lib/pricesStore";
 import { isGhanaPhone, toGhanaPhone, GHANA_ONLY_MSG } from "../lib/ghanaPhone";
 
@@ -235,19 +236,19 @@ export default function Shop({ setPage } = {}) {
       name: "MTN", label: "MTN", emoji: "🟡", color: "#FFC107",
       bg: "linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,193,7,0.06))",
       border: "rgba(255,193,7,0.4)", desc: "Ghana's largest network",
-      tile: "#FFCC00", ink: "#16130a", mark: "MTN",
+      tile: "#FFCC00", ink: "#16130a", mark: "MTN", logo: "images/mtn.png",
     },
     {
       name: "TELECEL", label: "Telecel", emoji: "🔴", color: "#ef4444",
       bg: "linear-gradient(135deg, rgba(239,68,68,0.18), rgba(239,68,68,0.06))",
       border: "rgba(239,68,68,0.4)", desc: "Formerly Vodafone Ghana",
-      tile: "#FF5A5A", ink: "#ffffff", mark: "t",
+      tile: "#FF5A5A", ink: "#ffffff", mark: "t", logo: "images/telecel.png",
     },
     {
       name: "AIRTELTIGO", label: "AirtelTigo", emoji: "🔵", color: "#2dd4bf",
       bg: "linear-gradient(135deg, rgba(45,212,191,0.18), rgba(45,212,191,0.06))",
       border: "rgba(45,212,191,0.4)", desc: "Nationwide coverage",
-      tile: "#4D9AFF", ink: "#ffffff", mark: "at",
+      tile: "#4D9AFF", ink: "#ffffff", mark: "at", logo: "images/airteltigo.png",
     },
   ];
 
@@ -264,6 +265,10 @@ export default function Shop({ setPage } = {}) {
 .sh-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sh-tab { position: relative; min-height: 84px; padding: 10px 6px; border: 2px solid transparent; border-radius: 16px; background: var(--tile); color: var(--ink); font: 800 15px var(--font-display); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: transform .12s, box-shadow .12s; }
 .sh-tab .mk { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--tile); font: 900 12px var(--font-display); text-transform: lowercase; letter-spacing: -.02em; }
+.sh-tab .mk { position: relative; overflow: hidden; }
+.sh-tab .mk img, .sh-row .top i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.sh-tab .mk b { font: inherit; }
+.sh-row .top i { position: relative; overflow: hidden; }
 .sh-tab[data-n="MTN"] .mk { color: #16130a; text-transform: uppercase; font-size: 10px; }
 .sh-tab small { font-size: 10px; font-weight: 700; color: var(--ink); opacity: .85; }
 .sh-tab.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35), 0 8px 22px -8px var(--tile); }
@@ -331,7 +336,7 @@ export default function Shop({ setPage } = {}) {
                     style={{ "--tile": n.tile, "--ink": n.ink }}
                     onClick={() => { setNetwork(n.name); setStep(2); }}
                   >
-                    <span className="mk" aria-hidden="true">{n.mark}</span>
+                    <span className="mk" aria-hidden="true"><img src={asset(n.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /><b>{n.mark}</b></span>
                     {n.label}
                     {disabled && <small>Out of stock</small>}
                   </button>
@@ -360,7 +365,7 @@ export default function Shop({ setPage } = {}) {
                       setStep(3);
                     }}
                   >
-                    <span className="top"><i aria-hidden="true">{selectedNetwork?.mark}</i>{selectedNetwork?.label}</span>
+                    <span className="top"><i aria-hidden="true"><img src={asset(selectedNetwork?.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /></i>{selectedNetwork?.label}</span>
                     <span className="sh-size">{b.bundle}</span>
                     {soldOut ? <span className="sh-out">Out of stock</span> : <span className="sh-price">GH₵ {Number(b.price).toFixed(2)}</span>}
                   </button>
