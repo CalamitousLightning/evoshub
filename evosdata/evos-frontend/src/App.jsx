@@ -254,7 +254,7 @@ export default function App() {
             case "afa":
                 return <Afa />;
             case "orders":
-                return <Orders user={user} theme={theme} />;
+                return <Orders user={user} theme={theme} setPage={navigate} />;
             case "login":
                 return <Login setUser={setUser} setPage={navigate} theme={theme} />;
             case "register":
@@ -288,7 +288,7 @@ export default function App() {
             case "store":
                 return <StorePage setPage={navigate} theme={theme} />;
             case "track-order":
-                return <OrderTracking user={user} setPage={navigate} />;
+                return <ETATrack setPage={navigate} />;
             case "success":
                 return <Success theme={theme} />;
             case "eta-track":
