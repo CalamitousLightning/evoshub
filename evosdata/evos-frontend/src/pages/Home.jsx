@@ -67,7 +67,7 @@ export default function Home({ setPage }) {
   const tiles = [
     { icon: "📍", title: "Track order", sub: "Use your reference", onClick: () => setPage("eta-track") },
     { icon: "🎓", title: "Result checkers", sub: "WAEC & BECE", onClick: () => setPage("checkers") },
-    { icon: "🤝", title: "Become an agent", sub: "Earn on every sale", onClick: () => window.open(`${WA}?text=${encodeURIComponent("Hi, I'd like to become an EVOS Data Service agent")}`, "_blank") },
+    { icon: "🤝", title: "Become an agent", sub: "Earn on every sale", onClick: () => setPage("become-agent") },
     { icon: "💬", title: "Support", sub: "WhatsApp, email", onClick: () => setModal("support") },
   ];
 
@@ -130,9 +130,9 @@ export default function Home({ setPage }) {
       <section className="hm-agent">
         <div>
           <b>Run your own data store</b>
-          <p>Set your markup, share your store link and earn GH₵ 0.50 – 5.00 per bundle sold. Withdraw instantly to MoMo.</p>
+          <p>Set your markup, share your store link and earn GH₵ 0.50 – 5.00 per bundle sold. Withdraw instantly to MoMo. One-time activation fee of GH₵ 50.</p>
         </div>
-        <button className="hm-btn ghost" onClick={() => window.open(`${WA}?text=${encodeURIComponent("Hi, I'd like to become an EVOS Data Service agent")}`, "_blank")}>Ask on WhatsApp</button>
+        <button className="hm-btn ghost" onClick={() => setPage("become-agent")}>Become an agent · GH₵ 50</button>
       </section>
 
       {/* ---------- 5. Policy, folded away ---------- */}
