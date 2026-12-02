@@ -5,32 +5,34 @@ import { userApi } from "../lib/userApi";
 // Deposit-only: there is no withdraw button here. Agents get the same card (their agent wallet is separate).
 export default function WalletCard({ user, setPage }) {
   const [w, setW] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
     let off = false;
     (async () => {
       const r = await userApi(user, `/wallet/me?user_id=${user.id}`);
-      if (!off && r.ok && r.data?.status === "ok") setW(r.data);
+      if (off) return;
+      if (r.ok && r.data?.status === "ok") setW(r.data); else setFailed(true);
     })();
     return () => { off = true; };
   }, [user]);
 
-  if (!w) return null;
-  const txs = (w.transactions || []).slice(0, 4);
+  // Always show the card and the Top up button, even if the balance could not load.
+  const txs = ((w && w.transactions) || []).slice(0, 4);
 
   return (
     <section style={st.card}>
       <div style={st.top}>
         <div>
           <div style={st.lbl}>👛 My wallet</div>
-          <div style={st.bal}>GH₵ {Number(w.balance).toFixed(2)}</div>
+          <div style={st.bal}>{w ? `GH₵ ${Number(w.balance).toFixed(2)}` : (failed ? "GH₵ --" : "...")}</div>
         </div>
         <button style={st.btn} onClick={() => setPage("wallet-topup")}>+ Top up</button>
       </div>
       <p style={st.hint}>
         Pay from your wallet at checkout for a cheaper price. Top-ups are free of charge. The wallet is for buying only, so it can't be withdrawn.
-        {w.is_agent && " This is your customer wallet; your agent wallet is separate."}
+        {w?.is_agent && " This is your customer wallet; your agent wallet is separate."}
       </p>
       {txs.length > 0 && (
         <div style={st.list}>

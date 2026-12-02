@@ -311,6 +311,7 @@ export default function App() {
             { icon: "home",   label: "Home",            target: "home" },
             { icon: "bolt",   label: "Buy Data",        target: "shop" },
             { icon: "gift",   label: "Spin to Win",     target: "spin", green: true },
+            ...(user ? [{ icon: "wallet", label: "Top Up Wallet", target: "wallet-topup", green: true }] : []),
             { icon: "box",    label: "My Orders",       target: "orders" },
             { icon: "chart",  label: "Dashboard",       target: "dashboard" },
             { icon: "pin",    label: "Track Order",     target: "eta-track" },
