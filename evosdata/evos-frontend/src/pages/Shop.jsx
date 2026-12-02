@@ -29,9 +29,13 @@ export default function Shop({ setPage } = {}) {
   // ── XERA discount (hidden unless the server says it is switched on) ──
   const [xeraQuote, setXeraQuote] = useState(null);   // server answer for this bundle
   const [useXera, setUseXera] = useState(false);
+  // "always" = apply to every order automatically; "once" = just this order, ask again next time.
+  const readXeraPref = () => { try { return localStorage.getItem("evos_xera_pref") === "always" ? "always" : "once"; } catch { return "once"; } };
+  const [xeraPref, setXeraPrefState] = useState(readXeraPref);
+  const setXeraPref = (v) => { setXeraPrefState(v); try { localStorage.setItem("evos_xera_pref", v); } catch { /* ignore */ } };
 
   useEffect(() => {
-    setUseXera(false);
+    setUseXera(readXeraPref() === "always");
     setXeraQuote(null);
     if (!user_id || !network || !bundle || !(Number(bundlePrice) > 0)) return undefined;
     let cancelled = false;
@@ -425,25 +429,44 @@ export default function Shop({ setPage } = {}) {
             </div>
 
             {xeraQuote && (xeraQuote.eligible ? (
-              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer",
-                              padding: "10px 12px", marginBottom: 14, borderRadius: 10,
-                              border: "1px solid rgba(255,176,32,0.35)", background: "rgba(255,176,32,0.06)" }}>
-                <input type="checkbox" checked={useXera} onChange={(e) => setUseXera(e.target.checked)}
-                       style={{ marginTop: 3 }} />
-                <span style={{ fontSize: 13, lineHeight: 1.45 }}>
-                  Use <b>{Number(xeraQuote.xera_amount)} XERA</b> for <b>GH₵ {Number(xeraQuote.discount_ghs).toFixed(2)} off</b>
-                  {" "}(pay GH₵ {Number(xeraQuote.final_price).toFixed(2)}).
-                  <span style={{ display: "block", opacity: 0.6, fontSize: 11.5 }}>
-                    Promotional discount. Your XERA balance: {Number(xeraQuote.spendable)}.
-                    {" "}Complete your payment within {Number(xeraQuote.hold_minutes) || 60} minutes.
-                  </span>
-                  {xeraQuote.verified === false && Number(xeraQuote.xera_if_verified) < Number(xeraQuote.xera_amount) && (
-                    <span style={{ display: "block", opacity: 0.8, fontSize: 11.5, marginTop: 2 }}>
-                      Verify your identity in the XERA app to pay only {Number(xeraQuote.xera_if_verified)} XERA.
+              <div style={{ padding: "12px", marginBottom: 14, borderRadius: 12,
+                            border: "1px solid rgba(34,197,94,0.35)", background: "rgba(34,197,94,0.06)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                  <div style={{ fontSize: 13, lineHeight: 1.4 }}>
+                    <b>XERA discount</b>
+                    <span style={{ display: "block", opacity: 0.75, fontSize: 12 }}>
+                      {Number(xeraQuote.xera_amount)} XERA → GH₵ {Number(xeraQuote.discount_ghs).toFixed(2)} off (pay GH₵ {Number(xeraQuote.final_price).toFixed(2)})
                     </span>
-                  )}
+                  </div>
+                  <button type="button" role="switch" aria-checked={useXera} aria-label="Use XERA discount"
+                          onClick={() => setUseXera(!useXera)}
+                          style={{ flex: "0 0 auto", width: 48, height: 28, borderRadius: 99, border: "none", cursor: "pointer",
+                                   position: "relative", background: useXera ? "#22c55e" : "rgba(255,255,255,0.18)", transition: "background .15s" }}>
+                    <span style={{ position: "absolute", top: 3, left: useXera ? 23 : 3, width: 22, height: 22, borderRadius: "50%",
+                                   background: "#fff", transition: "left .15s" }} />
+                  </button>
+                </div>
+                {useXera && (
+                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                    {[["always", "✓ Every order", "Apply automatically"], ["once", "Just this one", "Ask me next time"]].map(([v, t, d]) => (
+                      <button key={v} type="button" onClick={() => setXeraPref(v)}
+                              style={{ flex: 1, textAlign: "left", padding: "9px 10px", borderRadius: 10, cursor: "pointer", fontSize: 12,
+                                       color: "inherit", background: xeraPref === v ? "rgba(34,197,94,0.14)" : "transparent",
+                                       border: `1.5px solid ${xeraPref === v ? "#22c55e" : "rgba(255,255,255,0.14)"}` }}>
+                        <b>{t}</b><span style={{ display: "block", opacity: 0.65 }}>{d}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <span style={{ display: "block", opacity: 0.6, fontSize: 11.5, marginTop: 8 }}>
+                  Promotional discount. Your XERA balance: {Number(xeraQuote.spendable)}. Complete payment within {Number(xeraQuote.hold_minutes) || 60} minutes.
                 </span>
-              </label>
+                {xeraQuote.verified === false && Number(xeraQuote.xera_if_verified) < Number(xeraQuote.xera_amount) && (
+                  <span style={{ display: "block", opacity: 0.8, fontSize: 11.5, marginTop: 2 }}>
+                    Verify your identity in the XERA app to pay only {Number(xeraQuote.xera_if_verified)} XERA.
+                  </span>
+                )}
+              </div>
             ) : (xeraQuote.message && xeraQuote.reason !== "disabled" && xeraQuote.reason !== "no_discount") ? (
               <p style={{ fontSize: 12, opacity: 0.65, margin: "0 0 14px" }}>🪙 {xeraQuote.message}</p>
             ) : null)}

@@ -124,8 +124,9 @@ export default function ForgotPassword({ setPage }) {
 
         {/* Brand */}
         <div style={s.brand}>
-          <div style={s.brandDot} />
-          <span style={s.brandName}>EVOS</span>
+          <div style={s.brandDot}>E</div>
+          <span style={s.brandName}>Evoxera Technology</span>
+          <span style={s.brandTag}>EVOS Data · Account recovery</span>
         </div>
 
         {/* Step Indicator */}
@@ -135,16 +136,16 @@ export default function ForgotPassword({ setPage }) {
               <div style={{
                 ...s.stepCircle,
                 background: step >= n
-                  ? "linear-gradient(135deg,#ffb020,#f59300)"
-                  : "rgba(255,255,255,0.07)",
-                color: step >= n ? "#000" : "#6c7a8f",
+                  ? "linear-gradient(135deg,#2563eb,#1e40af)"
+                  : "#e2e8f0",
+                color: step >= n ? "#fff" : "#64748b",
                 fontWeight: step >= n ? 900 : 500,
               }}>
                 {step > n ? "✓" : n}
               </div>
               <span style={{
                 ...s.stepText,
-                color: step >= n ? "#b3bece" : "#36445a",
+                color: step >= n ? "#334155" : "#94a3b8",
               }}>
                 {stepLabel[n - 1]}
               </span>
@@ -153,8 +154,8 @@ export default function ForgotPassword({ setPage }) {
         </div>
 
         <h2 style={s.title}>
-          {step === 1 && "Forgot Password"}
-          {step === 2 && "Enter OTP"}
+          {step === 1 && "Forgot password"}
+          {step === 2 && "Enter the code"}
           {step === 3 && "New Password"}
         </h2>
         <p style={s.sub}>
@@ -163,17 +164,9 @@ export default function ForgotPassword({ setPage }) {
           {step === 3 && "Choose a strong new password"}
         </p>
 
-        {/* No-account dialog (the only popup on this page) */}
         {notFound && (
-          <div style={s.overlay} role="alertdialog" aria-modal="true" aria-labelledby="fpNfTitle" onClick={() => setNotFound(false)}>
-            <div style={s.dialog} onClick={(e) => e.stopPropagation()}>
-              <h3 id="fpNfTitle" style={s.dialogTitle}>No account found</h3>
-              <p style={s.dialogText}>
-                This email doesn't exist. No account is registered with <b>{email.trim().toLowerCase()}</b>.
-                Please check the spelling or use the email you signed up with.
-              </p>
-              <button style={s.btn} autoFocus onClick={() => setNotFound(false)}>Try another email</button>
-            </div>
+          <div style={s.errorBox} role="alert">
+            No account is registered with <b>{email.trim().toLowerCase()}</b>. Check the spelling or use the email you signed up with.
           </div>
         )}
 
@@ -191,7 +184,7 @@ export default function ForgotPassword({ setPage }) {
               placeholder="e.g. john@gmail.com"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); setNotFound(false); }}
               onKeyDown={(e) => e.key === "Enter" && handleSendOTP()}
               autoComplete="email"
             />
@@ -298,7 +291,7 @@ export default function ForgotPassword({ setPage }) {
         </button>
 
         <p style={s.help}>
-          Need help? <a href="mailto:support@evoshub.xyz" style={s.resendLink}>support@evoshub.xyz</a>
+          © Evoxera Technology · <a href="mailto:support@evoshub.xyz" style={s.resendLink}>support@evoshub.xyz</a>
         </p>
 
       </div>
@@ -307,193 +300,37 @@ export default function ForgotPassword({ setPage }) {
 }
 
 const s = {
-  overlay: {
-    position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000,
-    display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
-  },
-  dialog: {
-    width: "100%", maxWidth: 340, background: "#161e29", borderRadius: 18, padding: "24px 22px 8px",
-    border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 24px 48px rgba(0,0,0,0.5)", textAlign: "center",
-  },
-  dialogTitle: { margin: "0 0 8px", fontSize: 18, fontWeight: 900, color: "#f87171" },
-  dialogText: { margin: "0 0 18px", fontSize: 13, lineHeight: 1.5, color: "#b3bece" },
-  help: { fontSize: 12, color: "#8b98ab", textAlign: "center", margin: "16px 0 0" },
+  help: { fontSize: 11, color: "#94a3b8", textAlign: "center", margin: "16px 0 0" },
   page: {
-    minHeight: "calc(100dvh - var(--dock, 0px) - 58px)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "20px 16px",
+    minHeight: "calc(100dvh - var(--dock, 0px) - 58px)", display: "flex", alignItems: "center", justifyContent: "center",
+    padding: "20px 16px", background: "radial-gradient(900px 500px at 50% -10%,#1b2f5c 0%,transparent 65%)",
   },
   card: {
-    width: "100%",
-    maxWidth: 400,
-    background: "rgba(22,30,41,0.92)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
-    borderRadius: 24,
-    padding: "36px 28px",
-    border: "1px solid rgba(255,255,255,0.08)",
-    boxShadow: "0 32px 64px rgba(0,0,0,0.5)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 0,
+    width: "100%", maxWidth: 400, background: "#fff", borderRadius: 22, padding: "30px 26px",
+    boxShadow: "0 30px 60px rgba(0,0,0,0.45)", display: "flex", flexDirection: "column",
   },
-  brand: {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 24,
-    justifyContent: "center",
-  },
+  brand: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, marginBottom: 18 },
   brandDot: {
-    width: 10,
-    height: 10,
-    borderRadius: "50%",
-    background: "#ffb020",
-    boxShadow: "0 0 10px #ffb020",
+    width: 46, height: 46, borderRadius: 14, background: "linear-gradient(135deg,#2563eb,#1e40af)", color: "#fff",
+    fontWeight: 900, fontSize: 22, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
-  brandName: {
-    fontSize: 18,
-    fontWeight: 900,
-    color: "#ffb020",
-    letterSpacing: "0.15em",
-  },
-  steps: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 24,
-    position: "relative",
-  },
-  stepItem: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-  },
-  stepCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: "50%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 13,
-    transition: "all 0.3s",
-  },
-  stepText: {
-    fontSize: 10,
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    textAlign: "center",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 900,
-    color: "#e5e7eb",
-    margin: "0 0 6px",
-    textAlign: "center",
-  },
-  sub: {
-    fontSize: 13,
-    color: "#8b98ab",
-    textAlign: "center",
-    margin: "0 0 24px",
-  },
-  successBox: {
-    background: "rgba(34,197,94,0.12)",
-    border: "1px solid rgba(34,197,94,0.35)",
-    color: "#4ade80",
-    padding: "10px 14px",
-    borderRadius: 10,
-    fontSize: 13,
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  field: {
-    marginBottom: 16,
-  },
-  label: {
-    display: "block",
-    fontSize: 12,
-    color: "#b3bece",
-    marginBottom: 6,
-    letterSpacing: "0.04em",
-    textTransform: "uppercase",
-  },
-  input: {
-    width: "100%",
-    padding: "13px 14px",
-    borderRadius: 12,
-    border: "1px solid rgba(255,255,255,0.08)",
-    background: "rgba(11,16,23,0.7)",
-    color: "#e5e7eb",
-    fontSize: 14,
-    outline: "none",
-    boxSizing: "border-box",
-    transition: "border-color 0.15s",
-  },
-  passWrap: {
-    position: "relative",
-  },
-  eyeBtn: {
-    position: "absolute",
-    right: 12,
-    top: "50%",
-    transform: "translateY(-50%)",
-    background: "none",
-    border: "none",
-    cursor: "pointer",
-    fontSize: 16,
-    padding: 2,
-    lineHeight: 1,
-  },
-  errorBox: {
-    background: "rgba(239,68,68,0.12)",
-    border: "1px solid rgba(239,68,68,0.35)",
-    color: "#f87171",
-    padding: "10px 14px",
-    borderRadius: 10,
-    fontSize: 13,
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  btn: {
-    width: "100%",
-    padding: "14px",
-    borderRadius: 14,
-    border: "none",
-    background: "linear-gradient(135deg,#ffb020,#f59300)",
-    color: "#000",
-    fontWeight: 900,
-    fontSize: 15,
-    marginBottom: 16,
-    letterSpacing: "0.02em",
-    transition: "opacity 0.2s",
-  },
-  resend: {
-    fontSize: 12,
-    color: "#8b98ab",
-    textAlign: "center",
-    marginBottom: 16,
-    marginTop: -8,
-  },
-  resendLink: {
-    color: "#ffb020",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  backBtn: {
-    width: "100%",
-    padding: "13px",
-    borderRadius: 14,
-    border: "1px solid rgba(255,255,255,0.1)",
-    background: "transparent",
-    color: "#e5e7eb",
-    fontWeight: 700,
-    fontSize: 14,
-    cursor: "pointer",
-  },
+  brandName: { fontSize: 17, fontWeight: 800, color: "#0f1b3d" },
+  brandTag: { fontSize: 11, color: "#64748b", letterSpacing: "0.08em", textTransform: "uppercase" },
+  steps: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 },
+  stepItem: { display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: 1 },
+  stepCircle: { width: 30, height: 30, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, transition: "all 0.3s" },
+  stepText: { fontSize: 10, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" },
+  title: { fontSize: 23, fontWeight: 900, color: "#0f1b3d", margin: "0 0 6px", textAlign: "center" },
+  sub: { fontSize: 13, lineHeight: 1.5, color: "#475569", textAlign: "center", margin: "0 0 20px" },
+  successBox: { background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#15803d", padding: "10px 14px", borderRadius: 10, fontSize: 13, marginBottom: 16, textAlign: "center" },
+  field: { marginBottom: 16 },
+  label: { display: "block", fontSize: 12, color: "#475569", marginBottom: 6, letterSpacing: "0.04em", textTransform: "uppercase", fontWeight: 700 },
+  input: { width: "100%", padding: "13px 14px", borderRadius: 12, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3d", fontSize: 14, outline: "none", boxSizing: "border-box" },
+  passWrap: { position: "relative" },
+  eyeBtn: { position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: 16, padding: 2, lineHeight: 1 },
+  errorBox: { background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", padding: "10px 14px", borderRadius: 10, fontSize: 13, marginBottom: 16, textAlign: "center" },
+  btn: { width: "100%", padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#2563eb,#1e40af)", color: "#fff", fontWeight: 800, fontSize: 15, marginBottom: 14 },
+  resend: { fontSize: 12, color: "#64748b", textAlign: "center", marginBottom: 16, marginTop: -8 },
+  resendLink: { color: "#2563eb", cursor: "pointer", fontWeight: 700 },
+  backBtn: { width: "100%", padding: "10px", border: "none", background: "transparent", color: "#2563eb", fontWeight: 700, fontSize: 13, cursor: "pointer" },
 };

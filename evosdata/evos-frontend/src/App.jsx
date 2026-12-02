@@ -482,10 +482,10 @@ export default function App() {
             )}
 
             {/* ======= INSTALL + COMMUNITY ======= */}
-            {!isStorePage && <InstallBanner {...inst} hidden={sheetOpen} />}
+            {!isStorePage && page !== "forgot-password" && <InstallBanner {...inst} hidden={sheetOpen} />}
             {inst.help && <InstallHelp ios={inst.ios} onClose={() => inst.setHelp(false)} />}
-            <CommunityPopup />
-            <SpinPopup user={user} page={page} setPage={navigate} />
+            {page !== "forgot-password" && <CommunityPopup />}
+            {page !== "forgot-password" && <SpinPopup user={user} page={page} setPage={navigate} />}
         </div>
     );
 }
