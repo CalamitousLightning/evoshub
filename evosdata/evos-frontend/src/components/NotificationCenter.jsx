@@ -9,6 +9,7 @@ import { IS_HUB_MOUNT } from "../lib/basePath";
 const XERA_URL = IS_HUB_MOUNT ? "/xera" : "https://evoshub.xyz/xera";
 const READ_KEY = "evosNcRead";
 const MUTE_KEY = "evosNcMute";
+const POS_KEY = "evosNcPos";
 const HIDE_ON = new Set(["store", "login", "register", "forgot-password"]);
 
 const ls = {
@@ -50,6 +51,33 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
   const [read, setRead] = useState(readSet);
   const [muted, setMuted] = useState(() => ls.get(MUTE_KEY) === "1");
   const seenOrders = useRef(null);
+  // draggable bell: position {x,y} in px (top-left of the 56px bell), remembered on this device
+  const SIZE = 56;
+  const clampPos = (x, y) => ({ x: Math.min(Math.max(4, x), window.innerWidth - SIZE - 4), y: Math.min(Math.max(4, y), window.innerHeight - SIZE - 4) });
+  const [pos, setPos] = useState(() => { try { const p = JSON.parse(ls.get(POS_KEY) || "null"); return p && isFinite(p.x) && isFinite(p.y) ? p : null; } catch { return null; } });
+  const drag = useRef(null);
+  const justDragged = useRef(false);
+  useEffect(() => {
+    const fix = () => setPos((p) => (p ? clampPos(p.x, p.y) : p));
+    window.addEventListener("resize", fix);
+    return () => window.removeEventListener("resize", fix);
+  }, []);
+  const onDown = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    drag.current = { px: e.clientX, py: e.clientY, x: r.left, y: r.top, moved: false };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  };
+  const onMove = (e) => {
+    const d = drag.current; if (!d) return;
+    const dx = e.clientX - d.px, dy = e.clientY - d.py;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    d.moved = true;
+    setPos(clampPos(d.x + dx, d.y + dy));
+  };
+  const onUp = () => {
+    const d = drag.current; drag.current = null;
+    if (d?.moved) { justDragged.current = true; setTimeout(() => { justDragged.current = false; }, 0); setPos((p) => { if (p) ls.set(POS_KEY, JSON.stringify(p)); return p; }); }
+  };
 
   const userId = (() => {
     try { return user?.id || localStorage.getItem("user_id") || JSON.parse(localStorage.getItem("user") || "{}")?.id || null; }
@@ -114,6 +142,7 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
   const unread = items.filter((i) => !read.has(i.id)).length;
 
   const toggle = () => {
+    if (justDragged.current) return;
     const next = !open;
     setOpen(next);
     if (next) { const s = new Set(read); items.forEach((i) => s.add(i.id)); saveSet(s); setTimeout(() => setRead(s), 600); }
@@ -138,13 +167,19 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
         .nc-a button.p{background:#2563eb;border-color:#2563eb}
         .nc-new{width:8px;height:8px;border-radius:50%;background:#ef4444;margin-top:7px;flex:none}
         .nc-empty{padding:28px 14px;text-align:center;color:#9fb0c6;font-size:13px}`}</style>
-      <button className="nc-fab" onClick={toggle} aria-label={`Notifications${unread ? `, ${unread} new` : ""}`}>
+      <button className="nc-fab" onClick={toggle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        style={pos ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto", touchAction: "none", cursor: "grab" } : { touchAction: "none", cursor: "grab" }} aria-label={`Notifications${unread ? `, ${unread} new` : ""}`}>
         🔔{unread > 0 && <span className="n">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
         <>
           <div className="nc-scrim" onClick={() => setOpen(false)} />
-          <div className="nc-panel" role="dialog" aria-label="Notifications">
+          <div className="nc-panel" role="dialog" aria-label="Notifications" style={pos ? {
+              bottom: pos.y > window.innerHeight / 2 ? window.innerHeight - pos.y + 8 : "auto",
+              top: pos.y > window.innerHeight / 2 ? "auto" : pos.y + SIZE + 8,
+              maxHeight: Math.max(200, (pos.y > window.innerHeight / 2 ? pos.y : window.innerHeight - pos.y - SIZE) - 24),
+              marginLeft: pos.x > window.innerWidth / 2 ? "auto" : 0, marginRight: pos.x > window.innerWidth / 2 ? 0 : "auto",
+            } : undefined}>
             <div className="nc-h">
               <span>Notifications</span>
               <button onClick={() => { const m = !muted; setMuted(m); ls.set(MUTE_KEY, m ? "1" : "0"); if (!m) chime(); }}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
