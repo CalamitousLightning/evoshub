@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { asset, IS_HUB_MOUNT } from "../lib/basePath";
+import LaneStrip from "../components/LaneStrip";
 
 // Inside the Hub build EVOSGPT and the website page live on the same origin.
 const GPT_HREF = IS_HUB_MOUNT ? "/evosgpt" : "https://evoshub.xyz/evosgpt";
@@ -92,6 +93,7 @@ export default function Home({ setPage }) {
       <section className="hm-buy">
         <h1>Buy data</h1>
         <p className="hm-lead">Pick a network. Pay with Paystack. The bundle lands on the number automatically.</p>
+        <LaneStrip />
         <div className="hm-nets">
           {NETWORKS.map((n) => (
             <button key={n.name} className="hm-net" onClick={() => pickNetwork(n)} style={{ "--c": n.color, "--tile": n.tile, "--ink": n.ink }}>
