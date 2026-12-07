@@ -56,12 +56,14 @@ export default function Shop({ setPage } = {}) {
 
   // ── Wallet: the "scan". Asks the server if the wallet can pay (with or without the XERA discount). ──
   const [wallet, setWallet] = useState(null);          // server answer for this bundle
+  const [walletErr, setWalletErr] = useState("");       // why the wallet could not be checked (shown, never silent)
   const [payMethod, setPayMethod] = useState("paystack");
   const [shortPopup, setShortPopup] = useState(null);  // { balance, needed } when the wallet can't cover the order
   const [done, setDone] = useState(null);              // wallet order confirmation
 
   useEffect(() => {
     setWallet(null);
+    setWalletErr("");
     if (!user_id || !network || !bundle || !(Number(bundlePrice) > 0)) return undefined;
     let cancelled = false;
     (async () => {
@@ -71,7 +73,11 @@ export default function Shop({ setPage } = {}) {
           headers: { "X-User-Token": localStorage.getItem("userToken") || "" },
         });
         if (!cancelled && res.data?.status === "ok") setWallet(res.data);
-      } catch { /* no wallet info: Paystack still works */ }
+      } catch (e) {
+        if (cancelled) return;
+        const code = e?.response?.status;
+        setWalletErr(code === 403 ? "Sign in again to use your wallet." : "Wallet could not be checked right now. You can still pay with Paystack.");
+      }
     })();
     return () => { cancelled = true; };
   }, [user_id, network, bundle, bundlePrice]);
@@ -470,6 +476,10 @@ export default function Shop({ setPage } = {}) {
             ) : (xeraQuote.message && xeraQuote.reason !== "disabled" && xeraQuote.reason !== "no_discount") ? (
               <p style={{ fontSize: 12, opacity: 0.65, margin: "0 0 14px" }}>🪙 {xeraQuote.message}</p>
             ) : null)}
+
+            {!wallet && walletErr && (
+              <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 14px" }}>👛 {walletErr}</p>
+            )}
 
             {wallet && (
               <div style={{ marginBottom: 14 }}>
