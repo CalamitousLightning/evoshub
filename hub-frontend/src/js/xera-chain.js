@@ -898,6 +898,15 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     attachProviderListeners(entry);
     renderNetworkBanner();
 
+    // This address is already verified on the account (it signed in before). The connection is live again, which is
+    // all a claim needs: asking for the sign-in a second time proves nothing new and is where a stale session got stuck.
+    const saved = state.wallets && state.wallets.BNB;
+    if (saved && saved.verified && saved.address && String(saved.address).toLowerCase() === String(address).toLowerCase()) {
+        trace(`${shorten(address)} is already verified on your account, no new signature needed`);
+        setNotice('BNB wallet connected and verified.');
+        return;
+    }
+
     // Linking proves ownership of the ADDRESS by signing a message — it moves no
     // funds and doesn't depend on the network, so a wrong network doesn't block it.
     // (It does block settling a claim; see settleClaim.)
@@ -937,7 +946,21 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     let signature;
     signInFlight = true;
     try {
-        const send = (pv) => pv.request({ method: 'personal_sign', params: [utf8ToHex(nonceRes.message_to_sign), address] });
+        // A wallet connection older than a few days can be dead on the wallet side: the request leaves this page and
+        // nothing ever answers. Give up after 2 minutes, clear the dead connection and say what to do.
+        const send = (pv) => {
+            let timer = null;
+            const giveUp = new Promise((_, rej) => { timer = setTimeout(async () => {
+                trace('No answer from the wallet after 2 minutes: clearing the old connection');
+                try { await disconnectAppKit(); } catch (_e) { /* already gone */ }
+                state.provider = null; state.providerChainId = null; renderNetworkBanner();
+                rej(userError('Your wallet did not answer. The saved connection has probably expired, so it was cleared. Tap “Connect wallet” again and approve in your wallet app.'));
+            }, 120000); });
+            return Promise.race([
+                pv.request({ method: 'personal_sign', params: [utf8ToHex(nonceRes.message_to_sign), address] }),
+                giveUp,
+            ]).finally(() => clearTimeout(timer));
+        };
         try { signature = await send(provider); }
         catch (err) {
             if (!(err instanceof TypeError)) throw err;     // "reading 'request'": the connection object went stale. Rebuild it once.
