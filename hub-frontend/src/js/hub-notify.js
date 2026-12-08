@@ -77,22 +77,39 @@ function css() {
   #evxBell .e{padding:22px 14px;text-align:center;opacity:.6;font-size:13px}
   #evxBell .a{padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap}
   #evxBell .a button{flex:1;padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
-  #evxBell .a button.go{background:#2563eb;border-color:#2563eb}`
+  #evxBell .a button.go{background:#2563eb;border-color:#2563eb}
+  #evxBell .i{position:relative;padding-right:34px}
+  #evxBell .x{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#cbd5e1;font-size:12px;cursor:pointer;line-height:24px;padding:0}
+  #evxBell .x:hover{background:rgba(239,68,68,.35);color:#fff}`
   document.head.appendChild(s)
 }
 
 function render() {
   if (!root) return
   const list = state.items.length
-    ? state.items.map((n) => `<a class="i ${n.read_at ? '' : 'u'}" href="${esc(n.url)}"><div>${ICON[n.kind] || '🔔'}</div><div><b>${esc(n.title)}</b><span>${esc(n.body)}</span></div><em>${ago(n.created_at)}</em></a>`).join('')
+    ? state.items.map((n) => `<a class="i ${n.read_at ? '' : 'u'}" href="${esc(n.url)}"><div>${ICON[n.kind] || '🔔'}</div><div><b>${esc(n.title)}</b><span>${esc(n.body)}</span></div><em>${ago(n.created_at)}</em><button class="x" type="button" data-del="${Number(n.id)}" aria-label="Delete notification" title="Delete">✕</button></a>`).join('')
     : '<div class="e">Nothing yet. Order, claim and mining alerts will show here.</div>'
   const canPush = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window && state.key
   const needAllow = canPush && Notification.permission !== 'granted'
   root.innerHTML = `<button class="b" aria-label="Notifications">🔔${state.unread ? `<span class="n">${state.unread > 9 ? '9+' : state.unread}</span>` : ''}</button>
   ${state.open ? `<div class="p"><div class="h">Evoxera Technology <small>${muted() ? 'Sound off' : 'Sound on'}</small></div>
-    <div class="a">${needAllow ? '<button class="go" data-a="allow">Turn on alerts</button>' : ''}<button data-a="mute">${muted() ? '🔇 Sound off' : '🔊 Sound on'}</button></div>${list}</div>` : ''}`
+    <div class="a">${needAllow ? '<button class="go" data-a="allow">Turn on alerts</button>' : ''}<button data-a="mute">${muted() ? '🔇 Sound off' : '🔊 Sound on'}</button>${state.items.length ? '<button data-a="clear">🗑 Clear all</button>' : ''}</div>${list}</div>` : ''}`
   root.querySelector('.b').onclick = toggle
   root.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => action(b.dataset.a)))
+  root.querySelectorAll('[data-del]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); removeOne(Number(b.dataset.del)) }))
+}
+
+// Delete: the row disappears at once; if the server refuses, the next refresh puts it back.
+async function removeOne(id) {
+  state.items = state.items.filter((n) => n.id !== id)
+  state.unread = state.items.filter((n) => !n.read_at).length
+  render()
+  try { await api('/delete', { method: 'POST', body: JSON.stringify({ id }) }) } catch (_e) { refresh() }
+}
+async function clearAll() {
+  state.items = []; state.unread = 0
+  render()
+  try { await api('/clear', { method: 'POST' }) } catch (_e) { refresh() }
 }
 
 async function toggle() {
@@ -107,6 +124,7 @@ async function toggle() {
 function action(a) {
   if (a === 'mute') { store.set(MUTE_KEY, muted() ? '0' : '1'); if (!muted()) chime(); render() }
   if (a === 'allow') enablePush()
+  if (a === 'clear') clearAll()
 }
 
 const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))) }
