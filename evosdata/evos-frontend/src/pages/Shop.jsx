@@ -118,6 +118,9 @@ export default function Shop({ setPage } = {}) {
     ? Number(wallet?.paystack_price_with_xera ?? withFee(xeraQuote.final_price))   // Paystack price with XERA applied
     : Number(wallet?.paystack_price ?? psInfo?.paystack_price ?? withFee(bundlePrice));
   const walletAmount = wallet ? Number(xeraOn ? (wallet.wallet_price_with_xera ?? wallet.wallet_price) : wallet.wallet_price) : 0;
+  // One stable number: no flicker between fee-added guesses while the server answers.
+  const priceReady = !user_id || !!wallet || !!walletErr;
+  const shownAmount = !user_id ? Number(bundlePrice) : wallet ? walletAmount : walletErr ? payAmount : Number(bundlePrice);
   const walletEnough = !!wallet && (xeraOn && wallet.enough_with_xera !== null ? wallet.enough_with_xera : wallet.enough);
   const walletBalance = wallet ? Number(wallet.balance) : 0;
   const [payPopup, setPayPopup] = useState(false);   // "How do you want to pay?" popup
@@ -512,7 +515,7 @@ export default function Shop({ setPage } = {}) {
                       GH₵ {Number(bundlePrice).toFixed(2)}
                     </span>
                   )}
-                  GH₵ {(wallet ? walletAmount : payAmount).toFixed(2)}
+                  GH₵ {shownAmount.toFixed(2)}
                 </span>
               </div>
             </div>
@@ -596,14 +599,14 @@ export default function Shop({ setPage } = {}) {
             ) : (
               <button
                 onClick={handleBuy}
-                disabled={loading}
+                disabled={loading || !priceReady}
                 style={{ ...styles.buyBtn, opacity: loading ? 0.6 : 1 }}
               >
                 {loading
                   ? pendingMsg ? "⏳ Redirecting to payment..." : "⏳ Processing..."
                   : wallet
                     ? `Pay · from GH₵ ${walletAmount.toFixed(2)}`
-                    : `💳 Pay GH₵ ${payAmount.toFixed(2)} via Paystack`}
+                    : priceReady ? `💳 Pay GH₵ ${payAmount.toFixed(2)} via Paystack` : "Checking price…"}
               </button>
             )}
 
