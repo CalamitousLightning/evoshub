@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getCheckerProducts, createCheckerOrder, trackCheckers } from "../api";
 import { isGhanaPhone, toGhanaPhone, GHANA_ONLY_MSG } from "../lib/ghanaPhone";
 
+import FloatingSupport from "../components/FloatingSupport";
 export default function Checkers() {
   const [step, setStep] = useState(1);
   const [products, setProducts] = useState([]);
@@ -438,7 +439,7 @@ export default function Checkers() {
       )}
 
       {/* FLOATING SUPPORT */}
-      <div style={styles.floatWrap}>
+      <FloatingSupport open={chatOpen} setOpen={setChatOpen} btnStyle={styles.floatBtn} popup={<>
         {chatOpen && (
           <div style={styles.chatPopup}>
             <div style={styles.chatHeader}>
@@ -461,11 +462,7 @@ export default function Checkers() {
               </button>
             </div>
           </div>
-        )}
-        <button style={styles.floatBtn} onClick={() => setChatOpen(!chatOpen)}>
-          {chatOpen ? "✕" : "💬"}
-        </button>
-      </div>
+        )}</>} />
 
     </div>
   );

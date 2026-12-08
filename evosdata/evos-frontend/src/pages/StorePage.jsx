@@ -4,6 +4,7 @@ import { asset } from "../lib/basePath";
 import { smartFetch } from "../config";
 import { isGhanaPhone, toGhanaPhone, GHANA_ONLY_MSG } from "../lib/ghanaPhone";
 
+import FloatingSupport from "../components/FloatingSupport";
 const NETWORK_CONFIG = {
   MTN: {
     label: "MTN", logo: asset("images/mtn.png"), color: "#FFC107",
@@ -1014,7 +1015,7 @@ export default function StorePage({ setPage }) {
       )}
 
       {/* FLOATING SUPPORT */}
-      <div style={styles.floatWrap}>
+      <FloatingSupport open={chatOpen} setOpen={setChatOpen} btnStyle={styles.floatBtn} popup={<>
         {chatOpen && (
           <div style={styles.chatPopup}>
             <div style={styles.chatHeader}>
@@ -1037,11 +1038,7 @@ export default function StorePage({ setPage }) {
               </button>
             </div>
           </div>
-        )}
-        <button style={styles.floatBtn} onClick={() => setChatOpen(!chatOpen)}>
-          {chatOpen ? "✕" : "💬"}
-        </button>
-      </div>
+        )}</>} />
 
     </div>
   );
