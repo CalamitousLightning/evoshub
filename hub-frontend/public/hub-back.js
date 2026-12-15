@@ -25,6 +25,8 @@
   var HIDE_ON = ['/', '/index.html', '/home', '/home.html', '/appevoxera', '/appevoxera.html', '/xera', '/xera/', '/xera/index.html', '/xera/dashboard', '/hub', '/hub/index.html'];
   function hidden() {
     var p = location.pathname.replace(/\/+$/, '') || '/';
+    // Public agent stores (/store/<id>, /evosdata/store/<id>): customers stay inside the store.
+    if (/(^|\/)store\/[^\/]+/.test(p)) return true;
     return HIDE_ON.indexOf(p) !== -1;
   }
 

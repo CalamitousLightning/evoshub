@@ -49,7 +49,9 @@ if (!IS_HUB_MOUNT && "serviceWorker" in navigator && import.meta.env.PROD) {
 }
 
 // Floating "back to EVOS Hub" tab (served by the Hub at /hub-back.js; same origin only inside the Hub).
-if (IS_HUB_MOUNT) {
+// Never on a public agent store (/store/{id}): customers must stay inside the store,
+// so no floating "back to ecosystem / back one page" tab there.
+if (IS_HUB_MOUNT && !stripBase(window.location.pathname).startsWith("/store/")) {
   const s = document.createElement("script");
   s.src = "/hub-back.js"; s.defer = true;
   document.head.appendChild(s);
