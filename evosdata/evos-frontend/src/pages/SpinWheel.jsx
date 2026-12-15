@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { userApi, errorText } from "../lib/userApi";
 
-// Wheel: 1GB, Try again, 2GB, Try again ... 10GB, Try again (the server sends the same 20 labels).
-const FALLBACK_SEGMENTS = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `${i / 2 + 1}GB` : "Try again"));
+// Wheel: 1GB, Try again, 2GB, Try again ... 5GB, Try again, Random gift, Try again (the server sends the real labels).
+const GIFT_LABEL = "Random gift";
+const FALLBACK_SEGMENTS = [
+  "1GB", "Try again", "2GB", "Try again", "3GB", "Try again", "4GB", "Try again", "5GB", "Try again", GIFT_LABEL, "Try again",
+];
 const PRIZE_COLORS = ["#ffb020", "#a3f03a", "#7be85a", "#3ddc97", "#22d3b6", "#38bdf8", "#818cf8", "#5eead4", "#e879f9", "#ff7a59"];
+const GIFT_COLOR = "#f472b6";
+
+// 7 -> "7:00 AM", 20 -> "8:00 PM"
+const fmtHour = (h) => {
+  const hh = Number(h) % 24;
+  return `${hh % 12 === 0 ? 12 : hh % 12}:00 ${hh < 12 ? "AM" : "PM"}`;
+};
 const NETWORK_LABEL = { MTN: "MTN", AIRTELTIGO: "AirtelTigo", TELECEL: "Telecel / Vodafone" };
 const NETWORK_COLOR = { MTN: "#ffcc00", AIRTELTIGO: "#2dd4bf", TELECEL: "#ef4444" };
 const SPIN_MS = 5200;
@@ -12,6 +22,14 @@ const polar = (cx, cy, r, deg) => {
   const a = ((deg - 90) * Math.PI) / 180;
   return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 };
+
+// The opening-hours part of a /spin or /spin/status answer.
+const hoursFrom = (d) => ({
+  open: d.open !== false,
+  open_hour: d.open_hour ?? 0,
+  close_hour: d.close_hour ?? 24,
+  closes_at: d.closes_at || null,
+});
 
 function countdown(iso, now) {
   const ms = Math.max(0, new Date(iso).getTime() - now);
@@ -56,6 +74,9 @@ export default function SpinWheel({ user, setPage }) {
   const [showClaim, setShowClaim] = useState(false);
   const [claimed, setClaimed] = useState(null);  // result of a successful claim
   const [confetti, setConfetti] = useState(false);
+  const [hours, setHours] = useState(null);      // { open, open_hour, close_hour, closes_at } from the server
+  const [gift, setGift] = useState(null);        // { type: "XERA" | "CEDI", amount, paid } after winning the Random gift
+  const [usedToday, setUsedToday] = useState(false);   // today's spin is already used (so the wait is until tomorrow)
   const rotRef = useRef(0);
 
   const n = segments.length;
@@ -70,15 +91,23 @@ export default function SpinWheel({ user, setPage }) {
     if (!r.ok) { setError(errorText(r, "Could not load the wheel.")); setLoading(false); return; }
     setSegments(r.data.segments?.length ? r.data.segments : FALLBACK_SEGMENTS);
     setCanSpin(!!r.data.can_spin);
-    setNextReset(r.data.next_reset_at);
+    setNextReset(r.data.next_spin_at || r.data.next_reset_at);
+    setHours(hoursFrom(r.data));
+    setUsedToday(!!r.data.today);
     if (r.data.pending_prize) setPrize(r.data.pending_prize);
     setLoading(false);
   };
   useEffect(() => { if (user?.id) load(); /* eslint-disable-next-line */ }, [user?.id]);
 
-  // When the countdown hits zero the day has rolled over: refresh so the wheel unlocks.
+  // When the countdown hits zero the wheel has opened (or the day rolled over): refresh so it unlocks.
   useEffect(() => {
     if (nextReset && !canSpin && now >= new Date(nextReset).getTime() + 1500 && !spinning) { load(); }
+    // eslint-disable-next-line
+  }, [now]);
+
+  // Closing time reached while the page is open: refresh so the wheel shows as closed.
+  useEffect(() => {
+    if (canSpin && hours?.closes_at && now >= new Date(hours.closes_at).getTime() + 1500 && !spinning) { load(); }
     // eslint-disable-next-line
   }, [now]);
 
@@ -90,9 +119,16 @@ export default function SpinWheel({ user, setPage }) {
     if (r.needsLogin) { setSpinning(false); setError("Please sign out and sign in again to use Spin to Win."); return; }
     if (!r.ok) { setSpinning(false); setError(errorText(r)); return; }
     if (r.data.status === "already_spun") {
-      setSpinning(false); setCanSpin(false); setNextReset(r.data.next_reset_at);
+      setSpinning(false); setCanSpin(false); setNextReset(r.data.next_spin_at || r.data.next_reset_at);
+      setHours(hoursFrom(r.data)); setUsedToday(true);
       if (r.data.pending_prize) setPrize(r.data.pending_prize);
       setNotice("You have already used today's spin.");
+      return;
+    }
+    if (r.data.status === "closed") {
+      setSpinning(false); setCanSpin(false); setNextReset(r.data.next_spin_at || r.data.next_reset_at);
+      setHours(hoursFrom(r.data));
+      setNotice(`The wheel is closed right now. It is open every day from ${fmtHour(r.data.open_hour)} to ${fmtHour(r.data.close_hour)}.`);
       return;
     }
 
@@ -109,8 +145,13 @@ export default function SpinWheel({ user, setPage }) {
     setTimeout(() => {
       setSpinning(false);
       setCanSpin(false);
-      setNextReset(r.data.next_reset_at);
-      if (r.data.won) {
+      setNextReset(r.data.next_spin_at || r.data.next_reset_at);
+      setHours(hoursFrom(r.data)); setUsedToday(true);
+      if (r.data.gift) {
+        setGift(r.data.gift);
+        setConfetti(true);
+        setTimeout(() => setConfetti(false), 5200);
+      } else if (r.data.won) {
         setPrize({ spin_id: r.data.spin_id, prize_gb: r.data.prize_gb, networks: r.data.networks });
         setConfetti(true);
         setShowClaim(true);
@@ -126,16 +167,17 @@ export default function SpinWheel({ user, setPage }) {
     return segments.map((label, i) => {
       const a0 = i * slice, a1 = (i + 1) * slice;
       const [x0, y0] = polar(C, C, R, a0), [x1, y1] = polar(C, C, R, a1);
+      const isGift = label === GIFT_LABEL;
       const isPrize = label !== "Try again";
-      const gb = isPrize ? parseInt(label, 10) : 0;
-      const fill = isPrize ? PRIZE_COLORS[Math.min(gb, 10) - 1] : (i % 4 === 1 ? "#1d1733" : "#27204a");
+      const gb = isPrize && !isGift ? parseInt(label, 10) : 0;
+      const fill = isGift ? GIFT_COLOR : isPrize ? PRIZE_COLORS[Math.min(Math.max(gb, 1), 10) - 1] : (i % 4 === 1 ? "#1d1733" : "#27204a");
       const [tx, ty] = polar(C, C, R * 0.68, a0 + slice / 2);
       return (
         <g key={i}>
           <path d={`M${C} ${C} L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z`} fill={fill} stroke="rgba(0,0,0,0.35)" strokeWidth="1" />
           <text x={tx} y={ty} transform={`rotate(${a0 + slice / 2 - 90 + ((a0 + slice / 2) % 360 > 180 ? 180 : 0)} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="middle"
-            fontSize={isPrize ? 15 : 9} fontWeight="900" fill={isPrize ? "#0b1017" : "#b3bece"}>
-            {isPrize ? label : "Try again"}
+            fontSize={isGift ? 12 : isPrize ? 15 : 9} fontWeight="900" fill={isPrize ? "#0b1017" : "#b3bece"}>
+            {isGift ? "🎁 GIFT" : isPrize ? label : "Try again"}
           </text>
         </g>
       );
@@ -150,7 +192,12 @@ export default function SpinWheel({ user, setPage }) {
 
       <div style={s.head}>
         <h1 style={s.title}>🎡 Spin to Win</h1>
-        <p style={s.sub}>One free spin every day. Win free data from 1GB up to 10GB.</p>
+        <p style={s.sub}>
+          One free spin every day. Win free data up to 5GB, or a random gift of XERA or wallet money.
+          {hours && !(hours.open_hour === 0 && hours.close_hour === 24) && (
+            <><br />Open every day {fmtHour(hours.open_hour)} to {fmtHour(hours.close_hour)}.</>
+          )}
+        </p>
       </div>
 
       <div style={s.wheelWrap}>
@@ -175,9 +222,13 @@ export default function SpinWheel({ user, setPage }) {
             </button>
           ) : (
             <div style={s.waitBox}>
-              <div style={s.waitLabel}>Next spin in</div>
+              <div style={s.waitLabel}>{hours && hours.open === false && !usedToday ? "Wheel opens in" : "Next spin in"}</div>
               <div style={s.waitTime}>{nextReset ? countdown(nextReset, now) : "--:--:--"}</div>
-              <div style={s.waitSub}>Resets every day at midnight (Ghana time)</div>
+              <div style={s.waitSub}>
+                {hours && !(hours.open_hour === 0 && hours.close_hour === 24)
+                  ? `Open every day ${fmtHour(hours.open_hour)} to ${fmtHour(hours.close_hour)} (Ghana time)`
+                  : "Resets every day at midnight (Ghana time)"}
+              </div>
             </div>
           )}
 
@@ -201,12 +252,32 @@ export default function SpinWheel({ user, setPage }) {
           <div style={s.rules}>
             <div style={s.ruleTitle}>How it works</div>
             <ul style={s.ruleList}>
-              <li>One spin per account every day.</li>
+              <li>One spin per account every day{hours && !(hours.open_hour === 0 && hours.close_hour === 24) ? `, between ${fmtHour(hours.open_hour)} and ${fmtHour(hours.close_hour)}` : ""}.</li>
               <li>Win a prize, then enter the number and network to receive it.</li>
+              <li>Random gift: XERA or wallet money, added to your account straight away. Gifts are for customers who have bought data.</li>
               <li>Telecel / Vodafone data starts at 10GB, so that network only opens when you win 10GB.</li>
             </ul>
           </div>
         </>
+      )}
+
+      {gift && (
+        <div style={s.scrim} role="dialog" aria-modal="true" aria-label="Your gift">
+          <div style={s.modal}>
+            <div style={{ fontSize: 54, textAlign: "center" }}>🎁</div>
+            <h2 style={s.mTitle}>
+              {gift.type === "XERA" ? `You won ${Number(gift.amount)} XERA!` : `You won GH₵ ${Number(gift.amount).toFixed(2)}!`}
+            </h2>
+            <p style={s.mSub}>
+              {gift.paid
+                ? (gift.type === "XERA"
+                    ? "It is already in your XERA balance. Use it for the XERA discount on your data."
+                    : "It is already in your wallet. Use it to pay for data.")
+                : "Your gift is being added to your account. It will show up shortly."}
+            </p>
+            <button style={s.spinBtn} onClick={() => setGift(null)}>Nice!</button>
+          </div>
+        </div>
       )}
 
       {showClaim && prize && (

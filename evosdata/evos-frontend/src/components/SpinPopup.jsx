@@ -35,7 +35,7 @@ export default function SpinPopup({ user, page, setPage }) {
         <button style={s.x} onClick={() => setOpen(false)} aria-label="Close">✕</button>
         <div style={{ fontSize: 56 }}>🎡</div>
         <h3 style={s.h}>Your free spin is ready!</h3>
-        <p style={s.p}>Spin the wheel today and win free data, from 1GB up to 10GB.</p>
+        <p style={s.p}>Spin the wheel today and win free data up to 5GB or a random gift.</p>
         <button style={s.go} onClick={() => { setOpen(false); setPage("spin"); }}>Spin now</button>
         <button style={s.later} onClick={() => setOpen(false)}>Maybe later</button>
       </div>
