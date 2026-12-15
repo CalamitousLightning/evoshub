@@ -35,7 +35,10 @@ import { ssoFromHub, clearEvosdataSession, hubSessionEnded, hubSessionValid, hub
 import { IS_HUB_MOUNT } from "./lib/basePath";
 
 export default function App() {
-    const [page, setPage]         = useState("home");
+    // Start on the right page straight away. Defaulting to "home" and fixing it in an
+    // effect made a refresh on /store/{id} flash the full site (sidebar, dock) first.
+    const [page, setPage]         = useState(() =>
+        stripBase(window.location.pathname).startsWith("/store/") ? "store" : "home");
     const [menuOpen, setMenuOpen] = useState(false);
     const [user, setUser]         = useState(null);
     const [ssoPending, setSsoPending] = useState(() => IS_HUB_MOUNT && hubSessionValid() && !localStorage.getItem("user"));
@@ -178,6 +181,36 @@ export default function App() {
     }, [hasDock, hasRail]);
 
     useEffect(() => { window.scrollTo({ top: 0 }); setSheetOpen(false); }, [page]);
+
+    // =========================
+    // STORE LOCK
+    // A customer on /store/{agentId} must never be pushed to another page by the
+    // browser Back button, a swipe-back gesture or a refresh. We keep a spare
+    // history entry ahead of them and re-push it on every Back; the store itself
+    // hears about the press ("evos-store-nav") and uses it to close a popup or
+    // return to its own start screen instead of leaving.
+    // =========================
+    useEffect(() => {
+        if (!isStorePage) return;
+        const url = window.location.href;
+        const mark = { evosStoreLock: true };
+        if (!(window.history.state && window.history.state.evosStoreLock)) {
+            window.history.replaceState(mark, "", url);
+            window.history.pushState(mark, "", url);
+        }
+        const onPop = () => {
+            window.history.pushState(mark, "", url);
+            window.dispatchEvent(new CustomEvent("evos-store-nav", { detail: { type: "back" } }));
+        };
+        window.addEventListener("popstate", onPop);
+        const root = document.documentElement;
+        const prevOverscroll = root.style.overscrollBehaviorX;
+        root.style.overscrollBehaviorX = "none";   // stops edge-swipe back on mobile browsers
+        return () => {
+            window.removeEventListener("popstate", onPop);
+            root.style.overscrollBehaviorX = prevOverscroll;
+        };
+    }, [isStorePage]);
 
     // =========================
     // LOGOUT
@@ -392,7 +425,11 @@ export default function App() {
 
     const goHome = () => {
         // On a public agent store, "home" would pull the customer out mid-checkout.
-        if (isStorePage) { window.location.reload(); return; }
+        // The logo takes them back to the store's own start screen instead.
+        if (isStorePage) {
+            window.dispatchEvent(new CustomEvent("evos-store-nav", { detail: { type: "home" } }));
+            return;
+        }
         navigate("home");
     };
 

@@ -656,7 +656,12 @@ export default function StorePage({ setPage }) {
         const res = await smartFetch(`/store/${agentId}`);
         const data = await res.json();
         if (!res.ok || data.status === "error") { setStore(null); }
-        else { setStore(data); }
+        else {
+          setStore(data);
+          // A restored bundle screen for a network this store no longer sells -> start screen.
+          const nets = new Set((data.prices || []).map((x) => x.network));
+          if (saved && saved.step === 2 && !nets.has(saved.network)) { setStep(0); setNetwork(""); }
+        }
       } catch (err) {
         console.log("Store error:", err);
         setStore(null);
@@ -679,6 +684,29 @@ export default function StorePage({ setPage }) {
     setStep(newStep);
     setNetwork(newNetwork);
   };
+
+  // Browser Back / logo taps are routed here by App.jsx (see "STORE LOCK") so they
+  // move around inside the store and never leave it.
+  const navState = useRef({});
+  navState.current = { step, selected, checkerSelected, trackOpen, chatOpen, processing };
+  useEffect(() => {
+    const onNav = (e) => {
+      const st = navState.current;
+      if (st.processing) return;
+      if (e.detail?.type === "home") {
+        setSelected(null); setCheckerSelected(null); setTrackOpen(false); setChatOpen(false);
+        setStep(0); setNetwork("");
+        return;
+      }
+      if (st.selected) setSelected(null);
+      else if (st.checkerSelected) setCheckerSelected(null);
+      else if (st.trackOpen) setTrackOpen(false);
+      else if (st.chatOpen) setChatOpen(false);
+      else if (st.step !== 0) { setStep(0); setNetwork(""); }
+    };
+    window.addEventListener("evos-store-nav", onNav);
+    return () => window.removeEventListener("evos-store-nav", onNav);
+  }, []);
 
   const handleTrackOrder = () => {
     // Previously: setPage("eta-track") which navigated away to EvosData's
@@ -770,49 +798,70 @@ export default function StorePage({ setPage }) {
   const cfg = NETWORK_CONFIG[network] || {};
   const networkLabel = cfg.label || network;
 
+  // Lateral switcher shown inside the bundle / checker screens. It replaces the old
+  // "← Back" button: customers hop between networks without a way to leave the store.
+  const categoryBar = (
+    <div style={styles.catBar} role="tablist" aria-label="Product categories">
+      {availableNetworks.map((netKey) => {
+        const c = NETWORK_CONFIG[netKey] || { label: netKey, logo: null, color: "#8b98ab" };
+        const on = step === 2 && network === netKey;
+        return (
+          <button
+            key={netKey}
+            role="tab"
+            aria-selected={on}
+            onClick={() => goToStep(2, netKey)}
+            style={{
+              ...styles.catChip,
+              ...(on ? { background: c.color + "26", border: `1px solid ${c.color}`, color: c.color } : {}),
+            }}
+          >
+            {c.logo ? <img src={c.logo} alt="" style={styles.catLogo} /> : <span>📡</span>}
+            {(c.label || netKey).replace(" (Vodafone)", "")}
+          </button>
+        );
+      })}
+      <button
+        role="tab"
+        aria-selected={step === "checker"}
+        onClick={() => setStep("checker")}
+        style={{
+          ...styles.catChip,
+          ...(step === "checker" ? { background: CHECKERS_TILE.color + "26", border: `1px solid ${CHECKERS_TILE.color}`, color: CHECKERS_TILE.color } : {}),
+        }}
+      >
+        <span>{CHECKERS_TILE.emoji}</span>Checkers
+      </button>
+    </div>
+  );
+
   return (
     <div style={styles.container}>
 
       {/* HEADER */}
-      <div style={styles.header}>
-        <img
-          src={store.logo || asset("evosdata.png")}
-          alt={`${store.agent_name} logo`}
-          style={styles.storeLogo}
-          onError={(e) => { e.target.src = asset("evosdata.png"); }}
-        />
-        <div style={styles.headerBadge}>🏪 Agent Store</div>
-        <h1 style={styles.title}>{store.agent_name}'s Store</h1>
-        <p style={styles.sub}>
-          Fast Data Purchase · Powered by <span style={{ color: "#ffb020", fontWeight: 900 }}>EVOS HUB</span>
-        </p>
-      </div>
-
-      {/* PROGRESS — only shown once inside the bundle-picking / pay flow */}
-      {step === 2 && (
-        <div style={styles.progressWrap}>
-          {["Bundle", "Pay"].map((label, i) => {
-            const active = i === 0; // this screen is always "Bundle"; Pay happens via modal
-            return (
-              <div key={i} style={styles.progressItem}>
-                <div style={{
-                  ...styles.progressDot,
-                  background: active ? "#ffb020" : "rgba(255,255,255,0.1)",
-                  border: active ? "2px solid #ffb020" : "2px solid rgba(255,255,255,0.1)",
-                  color: active ? "white" : "#6c7a8f",
-                }}>
-                  {i + 1}
-                </div>
-                <span style={{
-                  ...styles.progressLabel,
-                  color: active ? "#ffb020" : "#6c7a8f",
-                }}>{label}</span>
-              </div>
-            );
-          })}
-          <div style={styles.progressLine} />
+      <div style={styles.hero}>
+        <div style={styles.heroGlow} />
+        <div style={styles.heroRow}>
+          <img
+            src={store.logo || asset("evosdata.png")}
+            alt={`${store.agent_name} logo`}
+            style={styles.storeLogo}
+            onError={(e) => { e.target.src = asset("evosdata.png"); }}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={styles.heroBadge}><span style={styles.liveDot} />Store online</div>
+            <h1 style={styles.title}>{store.agent_name}'s Store</h1>
+            <p style={styles.sub}>
+              Data bundles &amp; result checkers · Powered by <span style={{ color: "#ffb020", fontWeight: 900 }}>EVOS HUB</span>
+            </p>
+          </div>
         </div>
-      )}
+        <div style={styles.heroChips}>
+          <span style={styles.infoChip}>🔒 Secure payment</span>
+          <span style={styles.infoChip}>⚡ Fast delivery</span>
+          <span style={styles.infoChip}>📦 Order tracking</span>
+        </div>
+      </div>
 
       <div style={styles.wrapper}>
 
@@ -878,11 +927,6 @@ export default function StorePage({ setPage }) {
               </div>
             </div>
 
-            <div style={styles.infoRow}>
-              <span style={styles.infoChip}>🔒 Paystack Secured</span>
-              <span style={styles.infoChip}>⚡ Instant Delivery</span>
-            </div>
-
             <button style={styles.trackBtn} onClick={handleTrackOrder}>
               📦 Track My Order
             </button>
@@ -892,7 +936,7 @@ export default function StorePage({ setPage }) {
         {/* ============ STEP 2 — BUNDLES ============ */}
         {step === 2 && (
           <div style={styles.box}>
-            <button style={styles.backBtn} onClick={() => goToStep(0, "")}>← Back</button>
+            {categoryBar}
 
             <p style={styles.stepLabel}>Pick a Bundle</p>
 
@@ -929,15 +973,19 @@ export default function StorePage({ setPage }) {
                     }}
                     onClick={() => { if (!soldOut) setSelected(item); }}
                   >
+                    <div style={{ ...styles.bundleBar, background: soldOut ? "#ef4444" : accent.price }} />
                     <div style={styles.bundleSize}>{item.bundle}</div>
                     <div style={{ ...styles.bundlePrice, color: soldOut ? "#ef4444" : accent.price }}>
                       GH₵ {Number(item.final_price).toFixed(2)}
                     </div>
-                    {soldOut ? (
-                      <div style={{ ...styles.bundleCta, color: "#ef4444" }}>Out of stock</div>
-                    ) : (
-                      <div style={{ ...styles.bundleCta, color: accent.price }}>Select →</div>
-                    )}
+                    <div style={{
+                      ...styles.bundleBtn,
+                      color: soldOut ? "#ef4444" : accent.price,
+                      background: soldOut ? "rgba(239,68,68,0.08)" : accent.price + "1f",
+                      border: `1px solid ${soldOut ? "rgba(239,68,68,0.3)" : accent.price + "55"}`,
+                    }}>
+                      {soldOut ? "Out of stock" : "Buy now"}
+                    </div>
                   </div>
                 );
               })}
@@ -948,7 +996,7 @@ export default function StorePage({ setPage }) {
         {/* ============ STEP "checker" — RESULT CHECKERS ============ */}
         {step === "checker" && (
           <div style={styles.box}>
-            <button style={styles.backBtn} onClick={() => goToStep(0, "")}>← Back</button>
+            {categoryBar}
 
             <p style={styles.stepLabel}>Pick a Result Checker</p>
 
@@ -1048,15 +1096,31 @@ export default function StorePage({ setPage }) {
 const styles = {
   container: { padding: "28px 18px 80px", minHeight: "auto", fontFamily: "ui-sans-serif, system-ui, Arial", color: "#e5e7eb" },
   centerWrap: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "60vh", textAlign: "center", padding: 24, color: "#e5e7eb" },
-  header: { textAlign: "center", marginBottom: 24 },
-  storeLogo: {
-    width: 72, height: 72, objectFit: "contain", borderRadius: 18,
-    background: "rgba(22,30,41,0.9)", border: "1px solid rgba(255,255,255,0.08)",
-    padding: 8, marginBottom: 10,
+  hero: {
+    position: "relative", overflow: "hidden", maxWidth: 480, margin: "0 auto 18px",
+    padding: "18px 16px 14px", borderRadius: 24,
+    background: "linear-gradient(160deg, rgba(34,44,60,0.95), rgba(16,22,32,0.95))",
+    border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
   },
-  headerBadge: { display: "inline-block", padding: "5px 18px", borderRadius: 50, background: "rgba(255,176,32,0.15)", border: "1px solid rgba(255,176,32,0.3)", color: "#ffb020", fontSize: 12, fontWeight: 800, marginBottom: 10, letterSpacing: "0.5px" },
-  title: { fontSize: "clamp(22px, 5vw, 30px)", fontWeight: 900, color: "#f4f6f9", margin: "0 0 6px" },
-  sub: { fontSize: 13, color: "#8b98ab", margin: 0, fontWeight: 600 },
+  heroGlow: {
+    position: "absolute", top: -60, right: -40, width: 200, height: 200, borderRadius: "50%",
+    background: "radial-gradient(circle, rgba(255,176,32,0.28), rgba(255,176,32,0) 70%)", pointerEvents: "none",
+  },
+  heroRow: { position: "relative", display: "flex", alignItems: "center", gap: 14, marginBottom: 14 },
+  storeLogo: {
+    width: 64, height: 64, objectFit: "contain", borderRadius: 18, flexShrink: 0,
+    background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", padding: 7,
+  },
+  heroBadge: { display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 50, background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.3)", color: "#4ade80", fontSize: 11, fontWeight: 800, marginBottom: 6, letterSpacing: "0.3px" },
+  liveDot: { width: 7, height: 7, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 8px #22c55e" },
+  title: { fontSize: "clamp(20px, 5vw, 26px)", fontWeight: 900, color: "#f4f6f9", margin: "0 0 4px", lineHeight: 1.15, wordBreak: "break-word" },
+  sub: { fontSize: 12.5, color: "#8b98ab", margin: 0, fontWeight: 600, lineHeight: 1.4 },
+  heroChips: { position: "relative", display: "flex", gap: 6, flexWrap: "wrap" },
+  catBar: { display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6, marginBottom: 14, scrollbarWidth: "none" },
+  catChip: { display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, padding: "8px 14px", borderRadius: 50, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#b3bece", fontSize: 13, fontWeight: 800, cursor: "pointer" },
+  catLogo: { width: 18, height: 18, objectFit: "contain", borderRadius: "50%", background: "#fff" },
+  bundleBar: { position: "absolute", top: 0, left: 14, right: 14, height: 3, borderRadius: "0 0 4px 4px", opacity: 0.9 },
+  bundleBtn: { marginTop: 4, width: "100%", padding: "7px 0", borderRadius: 10, fontSize: 12, fontWeight: 900, letterSpacing: "0.3px" },
   progressWrap: { display: "flex", justifyContent: "center", alignItems: "center", position: "relative", maxWidth: 340, margin: "0 auto 24px" },
   progressItem: { display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: 1, position: "relative", zIndex: 1 },
   progressDot: { width: 34, height: 34, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, transition: "all 0.35s" },
@@ -1105,7 +1169,7 @@ const styles = {
   networkPill: { display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 18px", borderRadius: 50, fontSize: 13, fontWeight: 900, marginBottom: 20 },
   networkPillLogo: { width: 20, height: 20, objectFit: "contain", borderRadius: "50%", background: "#fff" },
   bundleGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 },
-  bundleCard: { background: "rgba(11,16,23,0.7)", borderRadius: 16, padding: "18px 14px 14px", cursor: "pointer", textAlign: "center", transition: "transform 0.15s", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 },
+  bundleCard: { position: "relative", overflow: "hidden", background: "linear-gradient(180deg, rgba(24,32,45,0.9), rgba(11,16,23,0.8))", borderRadius: 16, padding: "20px 12px 12px", cursor: "pointer", textAlign: "center", transition: "transform 0.15s", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 },
   bundleSize: { fontWeight: 900, fontSize: 20, color: "#f4f6f9" },
   bundlePrice: { fontWeight: 900, fontSize: 17 },
   bundleCta: { fontSize: 11, fontWeight: 800, opacity: 0.7 },
