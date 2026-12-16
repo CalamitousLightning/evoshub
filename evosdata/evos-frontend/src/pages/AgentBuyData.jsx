@@ -1,37 +1,39 @@
 import { useEffect, useState, useRef } from "react";
 
 import { smartFetch } from "../config";
+import { asset } from "../lib/basePath";
 import { isGhanaPhone, toGhanaPhone, GHANA_ONLY_MSG } from "../lib/ghanaPhone";
 
+// Same colours and logo files as the Shop page and the store page.
 const NETWORK_CONFIG = {
-  MTN: {
-    label: "MTN", emoji: "🟡", color: "#FFC107",
-    bg: "linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,193,7,0.06))",
-    border: "rgba(255,193,7,0.4)",
-    tag: "Most Popular", tagColor: "#f59e0b",
-  },
-  Telecel: {
-    label: "Telecel (Vodafone)", emoji: "🔴", color: "#ef4444",
-    bg: "linear-gradient(135deg, rgba(239,68,68,0.18), rgba(239,68,68,0.06))",
-    border: "rgba(239,68,68,0.4)",
-    tag: "Reliable", tagColor: "#ef4444",
-  },
-  AirtelTigo: {
-    label: "AirtelTigo", emoji: "🔵", color: "#2dd4bf",
-    bg: "linear-gradient(135deg, rgba(45,212,191,0.18), rgba(45,212,191,0.06))",
-    border: "rgba(45,212,191,0.4)",
-    tag: "Affordable", tagColor: "#2dd4bf",
-  },
+  MTN: { label: "MTN", logo: asset("images/mtn.png"), color: "#FFCC00", tile: "#FFCC00", ink: "#16130a", mark: "MTN", tag: "Most Popular",
+    bg: "linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,193,7,0.06))", border: "rgba(255,193,7,0.4)" },
+  Telecel: { label: "Telecel (Vodafone)", logo: asset("images/telecel.png"), color: "#FF5A5A", tile: "#FF5A5A", ink: "#ffffff", mark: "t", tag: "Reliable",
+    bg: "linear-gradient(135deg, rgba(239,68,68,0.18), rgba(239,68,68,0.06))", border: "rgba(239,68,68,0.4)" },
+  AirtelTigo: { label: "AirtelTigo", logo: asset("images/airteltigo.png"), color: "#4D9AFF", tile: "#4D9AFF", ink: "#ffffff", mark: "at", tag: "Affordable",
+    bg: "linear-gradient(135deg, rgba(77,154,255,0.18), rgba(77,154,255,0.06))", border: "rgba(77,154,255,0.4)" },
 };
+// Live data may send "AIRTELTIGO" / "TELECEL" in capitals, so match ignoring case.
+const cfgFor = (k) => {
+  const n = String(k || "").toLowerCase().replace(/[^a-z]/g, "");
+  const key = Object.keys(NETWORK_CONFIG).find((x) => x.toLowerCase() === n);
+  return key ? NETWORK_CONFIG[key] : undefined;
+};
+const FALLBACK_NET = { label: "", logo: null, color: "#8b98ab", tile: "#6b7a90", ink: "#ffffff", mark: "", tag: "", bg: "rgba(255,255,255,0.04)", border: "rgba(255,255,255,0.1)" };
 
-const bundleAccents = [
-  { border: "rgba(34,197,94,0.3)", price: "#22c55e" },
-  { border: "rgba(255,176,32,0.3)", price: "#ffb020" },
-  { border: "rgba(94,234,212,0.3)", price: "#5eead4" },
-  { border: "rgba(245,158,11,0.3)", price: "#f59e0b" },
-  { border: "rgba(20,184,166,0.3)", price: "#14b8a6" },
-  { border: "rgba(239,68,68,0.3)", price: "#ef4444" },
-];
+// Round logo badge; falls back to a short mark if the image is missing.
+function NetMark({ cfg, name, size = 52 }) {
+  const c = cfg || FALLBACK_NET;
+  const [bad, setBad] = useState(false);
+  const mark = c.mark || String(name || "?").slice(0, 2).toLowerCase();
+  return (
+    <span style={{ width: size * 1.3, height: size, borderRadius: 12, background: "#fff", display: "grid", placeItems: "center", overflow: "hidden", flexShrink: 0, boxShadow: "0 2px 10px rgba(0,0,0,.22)" }}>
+      {c.logo && !bad
+        ? <img src={c.logo} alt="" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "contain", padding: 4, boxSizing: "border-box" }} />
+        : <b style={{ color: "#1a2230", fontSize: size * 0.3 }}>{mark}</b>}
+    </span>
+  );
+}
 
 // =========================
 // CONFIRM MODAL
@@ -57,7 +59,7 @@ function ConfirmModal({ bundle, network, cfg, walletBalance, onClose, onConfirm,
   // rather than as-you-type, so the scarce 2-checks/minute vendor quota is
   // spent on real purchase attempts instead of being burned by keystrokes.
   const checkNumber = async (num) => {
-    if (network !== "MTN" || !isGhanaPhone(num)) return null;
+    if (String(network).toUpperCase() !== "MTN" || !isGhanaPhone(num)) return null;
     setVerifying(true);
     setVerifyTimedOut(false);
     if (resultTimerRef.current) clearTimeout(resultTimerRef.current);
@@ -108,7 +110,7 @@ function ConfirmModal({ bundle, network, cfg, walletBalance, onClose, onConfirm,
   // status before the purchase actually fires. Other networks skip
   // straight through since DataMart's check only exists for MTN.
   const handleConfirmClick = async () => {
-    if (network === "MTN") {
+    if (String(network).toUpperCase() === "MTN") {
       const info = await checkNumber(phone);
       if (!info?.known_number) return;      // new number: popup first. Known number: straight through.
     }
@@ -125,7 +127,7 @@ function ConfirmModal({ bundle, network, cfg, walletBalance, onClose, onConfirm,
       <div style={modal.box}>
 
         <div style={modal.header}>
-          <span style={modal.headerLabel}>🛒 Confirm Purchase</span>
+          <span style={modal.headerLabel}>Confirm purchase</span>
           <button style={modal.closeBtn} onClick={onClose} disabled={processing}>✕</button>
         </div>
 
@@ -136,8 +138,8 @@ function ConfirmModal({ bundle, network, cfg, walletBalance, onClose, onConfirm,
           border: `1px solid ${cfg?.border || "rgba(255,255,255,0.08)"}`,
         }}>
           <div style={modal.summaryHeader}>
-            <span style={{ fontSize: 20 }}>{cfg?.emoji}</span>
-            <span style={{ fontWeight: 900, fontSize: 14, color: cfg?.color }}>Order Summary</span>
+            <NetMark cfg={cfg} name={network} size={30} />
+            <span style={{ fontWeight: 900, fontSize: 14, color: cfg?.color }}>Order summary</span>
           </div>
           {[
             { label: "Network", value: cfg?.label || network, color: cfg?.color },
@@ -306,25 +308,6 @@ function ConfirmModal({ bundle, network, cfg, walletBalance, onClose, onConfirm,
 }
 
 // =========================
-// LOW BALANCE BANNER
-// =========================
-function LowBalanceBanner({ balance, onDeposit }) {
-  if (balance >= 5) return null;
-  return (
-    <div style={banner.wrap}>
-      <div style={banner.inner}>
-        <span style={banner.icon}>⚠️</span>
-        <div style={banner.text}>
-          <span style={banner.title}>Low Wallet Balance</span>
-          <span style={banner.sub}>GH₵ {balance.toFixed(2)} remaining — top up to keep buying</span>
-        </div>
-        <button style={banner.btn} onClick={onDeposit}>Top Up</button>
-      </div>
-    </div>
-  );
-}
-
-// =========================
 // MAIN PAGE
 // =========================
 export default function AgentBuyData({ user, setPage, authLoading }) {
@@ -394,7 +377,7 @@ export default function AgentBuyData({ user, setPage, authLoading }) {
     .filter((b) => b.network === network)
     .sort((a, b) => Number(a.cost_price) - Number(b.cost_price));
 
-  const cfg = NETWORK_CONFIG[network] || {};
+  const cfg = cfgFor(network) || FALLBACK_NET;
 
   // Place order via wallet deduction
   const placeOrder = async (phone) => {
@@ -436,184 +419,118 @@ export default function AgentBuyData({ user, setPage, authLoading }) {
     }
   };
 
+  const cheapestOf = (key) => {
+    const ins = bundles.filter((b) => b.network === key && b.in_stock !== false).map((b) => Number(b.cost_price));
+    return ins.length ? Math.min(...ins) : null;
+  };
+
   return (
     <div style={styles.container}>
 
       {/* HEADER */}
       <div style={styles.header}>
-        <div style={styles.headerLeft}>
-          <button style={styles.backBtn} onClick={() => step === 2 ? setStep(1) : setPage("agent-dashboard")}>
-            ←
-          </button>
-          <div>
-            <div style={styles.brand}>📡 Buy Data</div>
-            <div style={styles.brandSub}>Agent Purchase · Base Pricing</div>
-          </div>
-        </div>
-        <div style={styles.walletChip}>
-          <span style={styles.walletChipLabel}>Wallet</span>
-          <span style={styles.walletChipVal}>GH₵ {walletBalance.toFixed(2)}</span>
+        <button style={styles.backBtn} onClick={() => step === 2 ? setStep(1) : setPage("agent-dashboard")} aria-label="Back">←</button>
+        <div>
+          <div style={styles.brand}>Buy data</div>
+          <div style={styles.brandSub}>{step === 1 ? "Pick a network" : `${cfg.label || network}: pick a bundle`}</div>
         </div>
       </div>
 
       <div style={styles.main}>
 
-        {/* LOW BALANCE BANNER */}
-        <LowBalanceBanner balance={walletBalance} onDeposit={() => setPage("agent-deposit")} />
+        {/* WALLET */}
+        <div style={styles.wallet}>
+          <div>
+            <div style={styles.walletLabel}>Wallet balance</div>
+            <div style={styles.walletVal}>{loading && !error ? "--" : `GH₵ ${walletBalance.toFixed(2)}`}</div>
+            <div style={styles.walletHint}>You pay base price. No markup.</div>
+          </div>
+          <button style={styles.walletBtn} onClick={() => setPage("agent-deposit")}>Top up</button>
+        </div>
 
-        {/* SUCCESS TOAST */}
-        {successMsg && (
-          <div style={styles.successToast}>{successMsg}</div>
-        )}
-
-        {error && (
-          <div style={styles.errorBox}>⚠️ {error}</div>
-        )}
+        {successMsg && <div style={styles.successToast}>{successMsg}</div>}
+        {error && <div style={styles.errorBox}>⚠️ {error}</div>}
 
         {loading ? (
           <div style={styles.loadingWrap}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>⏳</div>
+            <style>{`@keyframes evos-spin { to { transform: rotate(360deg); } }`}</style>
+            <div style={styles.spinner} />
             <p style={styles.loadingText}>Loading bundles...</p>
           </div>
         ) : (
           <>
-            {/* PROGRESS STEPS */}
-            <div style={styles.progressWrap}>
-              {["Network", "Bundle", "Confirm"].map((label, i) => {
-                const active = step === i + 1;
-                const done = step > i + 1;
-                return (
-                  <div key={i} style={styles.progressItem}>
-                    <div style={{
-                      ...styles.progressDot,
-                      background: done ? "#22c55e" : active ? "#ffb020" : "rgba(255,255,255,0.08)",
-                      border: active ? "2px solid #ffb020" : done ? "2px solid #22c55e" : "2px solid rgba(255,255,255,0.1)",
-                      color: done || active ? "white" : "#6c7a8f",
-                    }}>
-                      {done ? "✓" : i + 1}
-                    </div>
-                    <span style={{
-                      ...styles.progressLabel,
-                      color: active ? "#ffb020" : done ? "#22c55e" : "#6c7a8f",
-                    }}>{label}</span>
-                  </div>
-                );
-              })}
-              <div style={styles.progressLine} />
-            </div>
-
-            {/* ====== STEP 1 — NETWORK ====== */}
+            {/* STEP 1: NETWORK */}
             {step === 1 && (
-              <div style={styles.card}>
-                <p style={styles.stepLabel}>Select Network</p>
-
-                <div style={styles.networkGrid}>
+              <div>
+                <h2 style={styles.h2}>Choose a network</h2>
+                {availableNetworks.length === 0 && !error && (
+                  <p style={{ color: "#8b98ab", fontSize: 14 }}>No bundles are available right now.</p>
+                )}
+                <div style={styles.strips}>
                   {availableNetworks.map((netKey) => {
-                    const c = NETWORK_CONFIG[netKey] || {
-                      label: netKey, emoji: "📡", color: "#8b98ab",
-                      bg: "rgba(255,255,255,0.04)", border: "rgba(255,255,255,0.1)",
-                      tag: "", tagColor: "#8b98ab",
-                    };
-                    const netBundles = bundles.filter((b) => b.network === netKey);
-                    const cheapest = Math.min(...netBundles.map((b) => Number(b.cost_price)));
+                    const c = cfgFor(netKey) || FALLBACK_NET;
+                    const from = cheapestOf(netKey);
+                    const count = bundles.filter((b) => b.network === netKey).length;
                     return (
-                      <div
+                      <button
                         key={netKey}
-                        style={{ ...styles.networkCard, background: c.bg, border: `1px solid ${c.border}` }}
+                        style={{ ...styles.strip, background: c.tile, color: c.ink }}
                         onClick={() => { setNetwork(netKey); setStep(2); }}
                       >
-                        {c.tag && (
-                          <div style={{
-                            ...styles.networkTag,
-                            background: c.tagColor + "22",
-                            color: c.tagColor,
-                            border: `1px solid ${c.tagColor}44`,
-                          }}>
-                            {c.tag}
-                          </div>
-                        )}
-                        <div style={styles.networkEmoji}>{c.emoji}</div>
-                        <div style={styles.networkInfo}>
-                          <div style={{ ...styles.networkName, color: c.color }}>{c.label}</div>
-                          <div style={styles.networkMeta}>
-                            {netBundles.length} bundles · from GH₵ {cheapest.toFixed(2)}
-                          </div>
-                        </div>
-                        <div style={{ ...styles.networkArrow, color: c.color }}>→</div>
-                      </div>
+                        <NetMark cfg={c} name={netKey} />
+                        <span style={styles.stripMid}>
+                          <span style={styles.stripName}>{(c.label || netKey).replace(" (Vodafone)", "")}</span>
+                          <span style={styles.stripSub}>
+                            {from === null ? "Sold out right now" : <>from <b style={styles.stripPrice}>GH₵ {from.toFixed(2)}</b></>}
+                          </span>
+                        </span>
+                        <span style={styles.stripCount}>{count} {count === 1 ? "bundle" : "bundles"}</span>
+                        <span style={{ ...styles.stripGo, background: c.ink, color: c.tile }} aria-hidden="true">›</span>
+                      </button>
                     );
                   })}
-                </div>
-
-                {/* Wallet reminder */}
-                <div style={styles.balanceReminder}>
-                  <span style={{ color: "#8b98ab", fontSize: 12, fontWeight: 600 }}>
-                    💡 You're buying at base (cost) price — no markup
-                  </span>
                 </div>
               </div>
             )}
 
-            {/* ====== STEP 2 — BUNDLES ====== */}
+            {/* STEP 2: BUNDLES */}
             {step === 2 && (
-              <div style={styles.card}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-                  <div style={{
-                    ...styles.networkPill,
-                    background: cfg.bg,
-                    border: `1px solid ${cfg.border}`,
-                    color: cfg.color,
-                  }}>
-                    {cfg.emoji} {cfg.label || network}
+              <div>
+                <div style={{ ...styles.netBanner, background: cfg.tile, color: cfg.ink }}>
+                  <NetMark cfg={cfg} name={network} size={44} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.1 }}>{cfg.label || network}</div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85, marginTop: 3 }}>{networkBundles.length} bundles at base price</div>
                   </div>
-                  <span style={{ fontSize: 12, color: "#6c7a8f", fontWeight: 600 }}>
-                    {networkBundles.length} bundles available
-                  </span>
+                  <button style={{ ...styles.changeBtn, color: cfg.ink, borderColor: cfg.ink }} onClick={() => setStep(1)}>Change</button>
                 </div>
-
-                <p style={styles.stepLabel}>Pick a Bundle</p>
 
                 {networkBundles.length === 0 ? (
                   <div style={{ textAlign: "center", padding: "30px 0" }}>
-                    <div style={{ fontSize: 36, marginBottom: 8 }}>📭</div>
-                    <p style={{ color: "#6c7a8f", fontSize: 14 }}>No bundles available.</p>
+                    <p style={{ color: "#8b98ab", fontSize: 14 }}>No bundles available.</p>
                   </div>
                 ) : (
                   <div style={styles.bundleGrid}>
                     {networkBundles.map((item, i) => {
-                      const accent = bundleAccents[i % bundleAccents.length];
                       const soldOut = item.in_stock === false;
                       const canAfford = !soldOut && walletBalance >= Number(item.cost_price);
                       return (
-                        <div
+                        <button
                           key={i}
-                          style={{
-                            ...styles.bundleCard,
-                            border: `1px solid ${canAfford ? accent.border : "rgba(239,68,68,0.2)"}`,
-                            opacity: canAfford ? 1 : 0.55,
-                            cursor: canAfford ? "pointer" : "not-allowed",
-                          }}
+                          disabled={!canAfford}
+                          style={{ ...styles.bundleCard, opacity: canAfford ? 1 : 0.5, cursor: canAfford ? "pointer" : "not-allowed", borderTop: `4px solid ${canAfford ? cfg.tile : "#4b5666"}` }}
                           onClick={() => canAfford && setSelected(item)}
                         >
-                          <div style={styles.bundleSize}>{item.bundle}</div>
-                          <div style={{ ...styles.bundlePrice, color: canAfford ? accent.price : "#ef4444" }}>
-                            GH₵ {Number(item.cost_price).toFixed(2)}
-                          </div>
-                          {canAfford ? (
-                            <div style={{ ...styles.bundleCta, color: accent.price }}>Select →</div>
-                          ) : (
-                            <div style={styles.bundleInsufficient}>{soldOut ? "Out of stock" : "Low balance"}</div>
-                          )}
-                        </div>
+                          <span style={styles.bundleSize}>{item.bundle}</span>
+                          <span style={{ ...styles.bundlePrice, color: canAfford ? "#f4f6f9" : "#8b98ab" }}>GH₵ {Number(item.cost_price).toFixed(2)}</span>
+                          <span style={canAfford ? { ...styles.bundleCta, background: cfg.tile, color: cfg.ink } : styles.bundleOff}>
+                            {canAfford ? "Buy" : soldOut ? "Out of stock" : "Top up to buy"}
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
                 )}
-
-                {/* Top up nudge */}
-                <button style={styles.topUpBtn} onClick={() => setPage("agent-deposit")}>
-                  ➕ Top Up Wallet · GH₵ {walletBalance.toFixed(2)} remaining
-                </button>
               </div>
             )}
           </>
@@ -642,62 +559,44 @@ export default function AgentBuyData({ user, setPage, authLoading }) {
 const styles = {
   container: { minHeight: "auto", color: "#e5e7eb", fontFamily: "ui-sans-serif, system-ui, Arial" },
 
-  header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(22,30,41,0.9)", backdropFilter: "blur(12px)", position: "sticky", top: 0, zIndex: 100 },
-  headerLeft: { display: "flex", alignItems: "center", gap: 12 },
-  backBtn: { width: 36, height: 36, borderRadius: 10, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.05)", color: "#b3bece", fontSize: 16, cursor: "pointer", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" },
-  brand: { fontSize: 16, fontWeight: 900, color: "#f4f6f9" },
-  brandSub: { fontSize: 11, color: "#6c7a8f", fontWeight: 600, marginTop: 1 },
-  walletChip: { display: "flex", flexDirection: "column", alignItems: "flex-end", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 12, padding: "6px 12px" },
-  walletChipLabel: { fontSize: 10, color: "#8b98ab", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px" },
-  walletChipVal: { fontSize: 15, fontWeight: 900, color: "#22c55e" },
+  header: { display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(22,30,41,0.92)", backdropFilter: "blur(12px)", position: "sticky", top: 0, zIndex: 100 },
+  backBtn: { width: 38, height: 38, borderRadius: 12, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.05)", color: "#b3bece", fontSize: 17, cursor: "pointer", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" },
+  brand: { fontSize: 17, fontWeight: 800, color: "#f4f6f9" },
+  brandSub: { fontSize: 12, color: "#8b98ab", fontWeight: 600, marginTop: 1 },
 
-  main: { maxWidth: 520, margin: "0 auto", padding: "20px 16px 80px" },
+  main: { maxWidth: 520, margin: "0 auto", padding: "18px 16px 80px" },
+
+  wallet: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 18px", marginBottom: 16, borderRadius: 20, background: "linear-gradient(135deg, #ffcf5a, #ffb020)", color: "#2a1c00" },
+  walletLabel: { fontSize: 12, fontWeight: 700, opacity: 0.8 },
+  walletVal: { fontSize: 28, fontWeight: 800, lineHeight: 1.15, margin: "2px 0", fontVariantNumeric: "tabular-nums" },
+  walletHint: { fontSize: 12, fontWeight: 600, opacity: 0.75 },
+  walletBtn: { padding: "11px 18px", borderRadius: 50, border: "none", background: "#2a1c00", color: "#ffcf5a", fontWeight: 800, fontSize: 14, cursor: "pointer", flexShrink: 0 },
 
   successToast: { background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.35)", color: "#86efac", padding: "13px 16px", borderRadius: 14, fontSize: 14, fontWeight: 700, marginBottom: 16, textAlign: "center" },
   errorBox: { background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", padding: "12px 16px", borderRadius: 12, fontSize: 14, marginBottom: 16 },
-  loadingWrap: { textAlign: "center", padding: "60px 0" },
+  loadingWrap: { textAlign: "center", padding: "50px 0" },
+  spinner: { width: 34, height: 34, margin: "0 auto 14px", borderRadius: "50%", border: "3px solid rgba(255,176,32,0.2)", borderTopColor: "#ffb020", animation: "evos-spin 0.8s linear infinite" },
   loadingText: { fontSize: 15, color: "#8b98ab", fontWeight: 600 },
 
-  progressWrap: { display: "flex", justifyContent: "center", alignItems: "center", position: "relative", maxWidth: 340, margin: "0 auto 22px" },
-  progressItem: { display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: 1, position: "relative", zIndex: 1 },
-  progressDot: { width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, transition: "all 0.3s" },
-  progressLabel: { fontSize: 10, fontWeight: 700, transition: "color 0.3s" },
-  progressLine: { position: "absolute", top: 16, left: "16%", right: "16%", height: 2, background: "rgba(255,255,255,0.06)", zIndex: 0 },
+  h2: { fontSize: 20, fontWeight: 800, margin: "4px 0 14px", color: "#f4f6f9" },
+  strips: { display: "grid", gap: 12 },
+  strip: { position: "relative", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 14, textAlign: "left", minHeight: 88, padding: "14px", border: 0, borderRadius: 20, cursor: "pointer", boxShadow: "0 6px 18px rgba(0,0,0,.25)", fontFamily: "inherit" },
+  stripMid: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 },
+  stripName: { paddingTop: 2, fontSize: 20, fontWeight: 800, lineHeight: 1.1 },
+  stripSub: { fontSize: 13, fontWeight: 700, opacity: 0.9, whiteSpace: "nowrap" },
+  stripPrice: { fontSize: 18, fontWeight: 800, marginLeft: 2 },
+  stripCount: { position: "absolute", top: 9, right: 14, fontSize: 10.5, fontWeight: 800, padding: "2px 8px", borderRadius: 50, background: "rgba(255,255,255,.92)", color: "#111", lineHeight: 1.5 },
+  stripGo: { width: 32, height: 32, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 22, fontWeight: 800, flexShrink: 0, lineHeight: 1 },
 
-  card: { background: "rgba(22,30,41,0.9)", backdropFilter: "blur(20px)", borderRadius: 22, border: "1px solid rgba(255,255,255,0.07)", padding: "22px 18px", boxShadow: "0 20px 50px rgba(0,0,0,0.35)" },
-  stepLabel: { fontSize: 11, color: "#ffb020", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.8px", margin: "0 0 16px" },
+  netBanner: { display: "flex", alignItems: "center", gap: 14, padding: "14px", borderRadius: 20, marginBottom: 14 },
+  changeBtn: { background: "transparent", border: "1.5px solid", borderRadius: 50, padding: "6px 14px", fontWeight: 800, fontSize: 12.5, cursor: "pointer", flexShrink: 0, fontFamily: "inherit" },
 
-  networkGrid: { display: "flex", flexDirection: "column", gap: 10, marginBottom: 18 },
-  networkCard: { padding: "14px 16px", borderRadius: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 14, position: "relative", transition: "transform 0.15s" },
-  networkTag: { position: "absolute", top: 10, right: 40, fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 50, letterSpacing: "0.5px", textTransform: "uppercase" },
-  networkEmoji: { fontSize: 28, flexShrink: 0 },
-  networkInfo: { flex: 1 },
-  networkName: { fontWeight: 800, fontSize: 15 },
-  networkMeta: { fontSize: 11, color: "#8b98ab", fontWeight: 600, marginTop: 2 },
-  networkArrow: { fontSize: 18, fontWeight: 900, flexShrink: 0 },
-
-  balanceReminder: { textAlign: "center", padding: "10px 0 2px" },
-
-  networkPill: { display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 50, fontSize: 13, fontWeight: 900 },
-
-  bundleGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 },
-  bundleCard: { background: "rgba(11,16,23,0.7)", borderRadius: 16, padding: "16px 12px 12px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, transition: "transform 0.15s" },
-  bundleSize: { fontWeight: 900, fontSize: 18, color: "#f4f6f9" },
-  bundlePrice: { fontWeight: 900, fontSize: 16 },
-  bundleCta: { fontSize: 11, fontWeight: 800, opacity: 0.75 },
-  bundleInsufficient: { fontSize: 10, fontWeight: 800, color: "#ef4444", opacity: 0.8 },
-
-  topUpBtn: { width: "100%", padding: "11px", borderRadius: 14, border: "1px solid rgba(255,176,32,0.2)", background: "rgba(255,176,32,0.06)", color: "#ffb020", fontWeight: 800, fontSize: 13, cursor: "pointer", textAlign: "center" },
-};
-
-const banner = {
-  wrap: { marginBottom: 14 },
-  inner: { display: "flex", alignItems: "center", gap: 12, background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 14, padding: "12px 14px" },
-  icon: { fontSize: 20, flexShrink: 0 },
-  text: { flex: 1, display: "flex", flexDirection: "column", gap: 2 },
-  title: { fontSize: 13, fontWeight: 800, color: "#fbbf24" },
-  sub: { fontSize: 11, color: "#92400e", fontWeight: 600 },
-  btn: { padding: "7px 14px", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #f59e0b, #d97706)", color: "#000", fontWeight: 900, fontSize: 12, cursor: "pointer", flexShrink: 0 },
+  bundleGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 },
+  bundleCard: { background: "#161e29", borderLeft: "1px solid rgba(255,255,255,0.07)", borderRight: "1px solid rgba(255,255,255,0.07)", borderBottom: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "16px 12px 12px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: "#e5e7eb", fontFamily: "inherit" },
+  bundleSize: { fontWeight: 800, fontSize: 22, color: "#f4f6f9" },
+  bundlePrice: { fontWeight: 700, fontSize: 15, fontVariantNumeric: "tabular-nums" },
+  bundleCta: { marginTop: 4, width: "100%", padding: "8px 0", borderRadius: 50, fontSize: 13, fontWeight: 800 },
+  bundleOff: { marginTop: 4, fontSize: 11.5, fontWeight: 700, color: "#f87171" },
 };
 
 const modal = {
