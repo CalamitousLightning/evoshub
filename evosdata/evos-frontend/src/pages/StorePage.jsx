@@ -29,6 +29,13 @@ const NETWORK_CONFIG = {
   },
 };
 
+// Live data may send "AIRTELTIGO" / "TELECEL" in capitals, so match ignoring case and spaces.
+const cfgFor = (k) => {
+  const n = String(k || "").toLowerCase().replace(/[^a-z]/g, "");
+  const key = Object.keys(NETWORK_CONFIG).find((x) => x.toLowerCase() === n);
+  return key ? NETWORK_CONFIG[key] : undefined;
+};
+
 // Checkers tile — sits alongside the networks in the same landing grid.
 const CHECKERS_TILE = {
   label: "Result Checkers", emoji: "🎓", color: "#5eead4",
@@ -300,7 +307,7 @@ function ConfirmModal({ selected, networkLabel, networkCfg, onClose, onConfirm, 
   // before payment actually fires. Other networks skip straight through
   // since DataMart's check only exists for MTN.
   const handlePayClick = async () => {
-    if (network === "MTN") {
+    if (String(network).toUpperCase() === "MTN") {
       const info = await checkNumber(phone);
       if (!info?.known_number) return;      // new number: popup first. Known number: straight through.
     }
@@ -873,7 +880,7 @@ export default function StorePage({ setPage }) {
 
   const checkerProducts = store.checkers || [];
 
-  const cfg = NETWORK_CONFIG[network] || {};
+  const cfg = cfgFor(network) || {};
   const networkLabel = cfg.label || network;
 
   // Lateral switcher shown inside the bundle / checker screens. It replaces the old
@@ -881,7 +888,7 @@ export default function StorePage({ setPage }) {
   const categoryBar = (
     <div style={styles.catBar} role="tablist" aria-label="Product categories">
       {availableNetworks.map((netKey) => {
-        const c = NETWORK_CONFIG[netKey];
+        const c = cfgFor(netKey);
         const on = step === 2 && network === netKey;
         return (
           <button
@@ -947,7 +954,7 @@ export default function StorePage({ setPage }) {
 
             <div className="st-strips">
               {availableNetworks.map((netKey) => {
-                const c = NETWORK_CONFIG[netKey];
+                const c = cfgFor(netKey);
                 const items = (store.prices || []).filter((p) => p.network === netKey);
                 const open = items.filter((p) => p.in_stock !== false);
                 const from = open.length ? Math.min(...open.map((p) => Number(p.final_price))) : null;
