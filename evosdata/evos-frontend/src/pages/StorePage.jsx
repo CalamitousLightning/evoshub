@@ -97,6 +97,40 @@ const STORE_CSS = `
 .st-price { font-weight: 800; font-size: 16px; }
 .st-out { font-size: 12px; font-weight: 800; }
 .st-sub { font-size: 12px; font-weight: 700; opacity: .85; }
+
+/* store header */
+.st-head { max-width: 480px; margin: 0 auto 22px; }
+.st-head-row { display: flex; align-items: center; gap: 14px; }
+.st-head-logo { width: 60px; height: 60px; border-radius: 16px; object-fit: contain; flex-shrink: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.st-head-name { font-family: var(--font-display, inherit); font-size: clamp(22px, 6.4vw, 28px); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; margin: 0; color: #f4f6f9; word-break: break-word; }
+.st-head-live { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 12.5px; font-weight: 600; color: #9aa7ba; line-height: 1.35; }
+.st-head-live i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+.st-trust { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); }
+.st-trust span { padding: 10px 4px; text-align: center; font-size: 12px; font-weight: 700; color: #aeb9c8; }
+.st-trust span + span { border-left: 1px solid rgba(255,255,255,.08); }
+
+/* step 1: one solid band per network (same colours as the Shop page) */
+.st-pick { font-family: var(--font-display, inherit); font-size: 20px; font-weight: 800; margin: 0 0 14px; color: #f4f6f9; }
+.st-strips { display: grid; gap: 12px; }
+.st-strip { position: relative; width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; min-height: 92px; padding: 14px 14px 14px 14px; border: 0; border-radius: 20px; background: var(--tile); color: var(--ink); cursor: pointer; font-family: var(--font-display, inherit); transition: transform .12s, filter .12s; }
+.st-strip:hover { filter: brightness(1.06); }
+.st-strip:active { transform: scale(.98); }
+.st-strip:focus-visible, .st-track:focus-visible { outline: 2px solid #ffb020; outline-offset: 2px; }
+/* a wide badge so the whole logo shows (same image files as the Shop page) */
+.st-strip .st-mk { width: 68px; height: 48px; border-radius: 12px; font-size: 13px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.st-strip .st-mk img { object-fit: contain; padding: 4px; }
+.st-strip .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.st-strip .nm { font-size: 20px; font-weight: 800; line-height: 1.1; }
+.st-strip .price { font-size: 13px; font-weight: 700; opacity: .9; line-height: 1.1; }
+.st-strip .price b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.st-strip .pill { position: absolute; top: 9px; right: 14px; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 50px; background: rgba(255,255,255,.92); color: #111; line-height: 1.5; }
+.st-strip .go { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--tile); }
+.st-track { width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: transparent; border: 1px dashed rgba(255,176,32,.5); color: #ffb020; text-align: left; cursor: pointer; font-family: var(--font-display, inherit); }
+.st-track .t1 { display: block; font-weight: 800; font-size: 15px; }
+.st-track .t2 { display: block; font-size: 12.5px; font-weight: 600; color: #8b98ab; margin-top: 2px; }
+.st-powered { text-align: center; font-size: 12px; font-weight: 600; color: #6c7a8f; margin: 22px 0 0; }
+@media (prefers-reduced-motion: reduce) { .st-strip { transition: none; } }
+@media (max-width: 360px) { .st-strip .nm { font-size: 18px; } .st-strip .st-mk { width: 58px; } }
 `;
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -884,70 +918,88 @@ export default function StorePage({ setPage }) {
       <style>{STORE_CSS}</style>
 
       {/* HEADER */}
-      <div style={styles.hero}>
-        <div style={styles.heroGlow} />
-        <div style={styles.heroRow}>
+      <header className="st-head">
+        <div className="st-head-row">
           <img
+            className="st-head-logo"
             src={store.logo || asset("evosdata.png")}
             alt={`${store.agent_name} logo`}
-            style={styles.storeLogo}
             onError={(e) => { e.target.src = asset("evosdata.png"); }}
           />
           <div style={{ minWidth: 0 }}>
-            <div style={styles.heroBadge}><span style={styles.liveDot} />Store online</div>
-            <h1 style={styles.title}>{store.agent_name}'s Store</h1>
-            <p style={styles.sub}>
-              Data bundles &amp; result checkers · Powered by <span style={{ color: "#ffb020", fontWeight: 900 }}>EVOS HUB</span>
-            </p>
+            <h1 className="st-head-name">{store.agent_name}'s Store</h1>
+            <div className="st-head-live"><i />Store online. Data bundles and result checkers.</div>
           </div>
         </div>
-        <div style={styles.heroChips}>
-          <span style={styles.infoChip}>🔒 Secure payment</span>
-          <span style={styles.infoChip}>⚡ Fast delivery</span>
-          <span style={styles.infoChip}>📦 Order tracking</span>
+        <div className="st-trust">
+          <span>Secure payment</span>
+          <span>Fast delivery</span>
+          <span>Order tracking</span>
         </div>
-      </div>
+      </header>
 
       <div style={styles.wrapper}>
 
         {/* ============ STEP 0 — LANDING: NETWORKS + CHECKERS GRID ============ */}
         {step === 0 && (
-          <div style={styles.box}>
-            <p style={styles.stepLabel}>What would you like to buy?</p>
+          <div>
+            <h2 className="st-pick">Choose a network</h2>
 
-            <div style={styles.landingGrid}>
+            <div className="st-strips">
               {availableNetworks.map((netKey) => {
                 const c = NETWORK_CONFIG[netKey];
+                const items = (store.prices || []).filter((p) => p.network === netKey);
+                const open = items.filter((p) => p.in_stock !== false);
+                const from = open.length ? Math.min(...open.map((p) => Number(p.final_price))) : null;
                 return (
                   <button
                     key={netKey}
-                    className="st-tile"
+                    className="st-strip"
                     style={tileVars(c)}
                     onClick={() => goToStep(2, netKey)}
                   >
-                    {c?.tag && <span className="tag">{c.tag}</span>}
                     <span className="st-mk" aria-hidden="true">
                       {c?.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                       <b>{markOf(c, netKey)}</b>
                     </span>
-                    {c?.label || netKey}
-                    <span className="cta">Select →</span>
+                    <span className="mid">
+                      <span className="nm">{c?.label || netKey}</span>
+                      <span className="price">
+                        {from === null ? "Sold out right now" : <>from <b>GH₵ {from.toFixed(2)}</b></>}
+                      </span>
+                    </span>
+                    {c?.tag && <span className="pill">{c.tag}</span>}
+                    <span className="go" aria-hidden="true">
+                      <svg width="8" height="14" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </span>
                   </button>
                 );
               })}
 
-              {/* CHECKERS TILE — same grid, same size */}
-              <button className="st-tile" style={tileVars(CHECKERS_TILE)} onClick={() => setStep("checker")}>
-                <span className="st-mk" aria-hidden="true" style={{ fontSize: 26 }}>{CHECKERS_TILE.emoji}</span>
-                {CHECKERS_TILE.label}
-                <span className="desc">{CHECKERS_TILE.desc}</span>
-                <span className="cta">Select →</span>
+              {/* Result checkers sit in the same list */}
+              <button className="st-strip" style={tileVars(CHECKERS_TILE)} onClick={() => setStep("checker")}>
+                <span className="st-mk" aria-hidden="true" style={{ fontSize: 24 }}>{CHECKERS_TILE.emoji}</span>
+                <span className="mid">
+                  <span className="nm">{CHECKERS_TILE.label}</span>
+                  {checkerProducts.length > 0 && (
+                    <span className="price">from <b>GH₵ {Math.min(...checkerProducts.map((p) => Number(p.final_price))).toFixed(2)}</b></span>
+                  )}
+                </span>
+                <span className="pill">{CHECKERS_TILE.desc}</span>
+                <span className="go" aria-hidden="true">
+                  <svg width="8" height="14" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </span>
               </button>
             </div>
 
-            <button style={styles.trackBtn} onClick={handleTrackOrder}>
-              📦 Track My Order
+            <button className="st-track" onClick={handleTrackOrder}>
+              <span>
+                <span className="t1">Track my order</span>
+                <span className="t2">Check an order with your phone number</span>
+              </span>
+              <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
+            <p className="st-powered">Powered by EVOS HUB</p>
           </div>
         )}
 
