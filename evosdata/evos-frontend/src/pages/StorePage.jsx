@@ -11,18 +11,21 @@ const NETWORK_CONFIG = {
     bg: "linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,193,7,0.06))",
     border: "rgba(255,193,7,0.4)", shadow: "0 4px 20px rgba(245,158,11,0.2)",
     tag: "Most Popular", tagColor: "#f59e0b",
+    tile: "#FFCC00", ink: "#16130a", mark: "MTN",
   },
   Telecel: {
     label: "Telecel (Vodafone)", logo: asset("images/telecel.png"), color: "#ef4444",
     bg: "linear-gradient(135deg, rgba(239,68,68,0.18), rgba(239,68,68,0.06))",
     border: "rgba(239,68,68,0.4)", shadow: "0 4px 20px rgba(239,68,68,0.2)",
     tag: "Reliable", tagColor: "#ef4444",
+    tile: "#FF5A5A", ink: "#ffffff", mark: "t",
   },
   AirtelTigo: {
     label: "AirtelTigo", logo: asset("images/airteltigo.png"), color: "#2dd4bf",
     bg: "linear-gradient(135deg, rgba(45,212,191,0.18), rgba(45,212,191,0.06))",
     border: "rgba(45,212,191,0.4)", shadow: "0 4px 20px rgba(45,212,191,0.2)",
     tag: "Affordable", tagColor: "#2dd4bf",
+    tile: "#4D9AFF", ink: "#ffffff", mark: "at",
   },
 };
 
@@ -32,6 +35,7 @@ const CHECKERS_TILE = {
   bg: "linear-gradient(135deg, rgba(94,234,212,0.18), rgba(94,234,212,0.06))",
   border: "rgba(94,234,212,0.4)",
   desc: "WAEC & BECE",
+  tile: "#2DD4BF", ink: "#04201c",
 };
 
 const bundleAccents = [
@@ -52,14 +56,48 @@ const CHECKER_CONFIG = {
     bg: "linear-gradient(135deg, rgba(94,234,212,0.18), rgba(94,234,212,0.06))",
     border: "rgba(94,234,212,0.4)",
     desc: "Result checker card for WASSCE results",
+    tile: "#2DD4BF", ink: "#04201c",
   },
   BECE: {
     label: "BECE Checker", emoji: "📘", color: "#ffb020",
     bg: "linear-gradient(135deg, rgba(255,176,32,0.18), rgba(255,176,32,0.06))",
     border: "rgba(255,176,32,0.4)",
     desc: "Result checker card for BECE results",
+    tile: "#FFB020", ink: "#1f1300",
   },
 };
+
+const FALLBACK_TILE = { tile: "#64748b", ink: "#ffffff" };
+const tileVars = (c) => ({ "--tile": (c && c.tile) || FALLBACK_TILE.tile, "--ink": (c && c.ink) || FALLBACK_TILE.ink });
+const markOf = (c, key) => (c && c.mark) || String(key || "?").slice(0, 2).toLowerCase();
+
+// Solid network-colour tiles, same look as the Shop page (MTN yellow, Telecel red, AirtelTigo blue).
+const STORE_CSS = `
+.st-tile, .st-row, .st-chip { font-family: var(--font-display, inherit); background: var(--tile); color: var(--ink); cursor: pointer; transition: transform .12s, filter .12s, box-shadow .12s; }
+.st-tile:hover:not(:disabled), .st-row:hover:not(:disabled), .st-chip:hover { filter: brightness(1.06); }
+.st-tile:active:not(:disabled), .st-row:active:not(:disabled), .st-chip:active { transform: scale(.97); }
+.st-tile:focus-visible, .st-row:focus-visible, .st-chip:focus-visible { outline: 2px solid #ffb020; outline-offset: 2px; }
+.st-mk { position: relative; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--tile); font-weight: 900; text-transform: lowercase; }
+.st-mk img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.st-mk b { font: inherit; }
+.st-tile { position: relative; aspect-ratio: 1 / 1; border: 2px solid transparent; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; font-weight: 800; font-size: 15px; }
+.st-tile .st-mk { width: 52px; height: 52px; font-size: 13px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.st-tile .tag { position: absolute; top: 8px; right: 8px; font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 50px; letter-spacing: .4px; text-transform: uppercase; background: rgba(255,255,255,.9); color: #111; }
+.st-tile .desc { font-size: 10.5px; font-weight: 700; opacity: .85; margin-top: -3px; }
+.st-tile .cta { font-size: 11px; font-weight: 800; opacity: .85; }
+.st-chip { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px 7px 8px; border: 2px solid transparent; border-radius: 50px; font-weight: 800; font-size: 13px; opacity: .8; }
+.st-chip .st-mk { width: 24px; height: 24px; font-size: 9px; }
+.st-chip.on { opacity: 1; border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.3), 0 8px 20px -8px var(--tile); }
+.st-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.st-row { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 0; border-radius: 18px; text-align: left; }
+.st-row:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.7); }
+.st-row .top { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; opacity: .92; }
+.st-row .top .st-mk { width: 24px; height: 24px; font-size: 9px; }
+.st-size { font-weight: 900; font-size: clamp(22px, 6.5vw, 28px); margin-top: 6px; line-height: 1.1; }
+.st-price { font-weight: 800; font-size: 16px; }
+.st-out { font-size: 12px; font-weight: 800; }
+.st-sub { font-size: 12px; font-weight: 700; opacity: .85; }
+`;
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -259,7 +297,13 @@ function ConfirmModal({ selected, networkLabel, networkCfg, onClose, onConfirm, 
           </div>
           <div style={modal.summaryRow}>
             <span style={modal.summaryLabel}>Network</span>
-            <span style={{ ...modal.summaryValue, color: networkCfg?.color, fontWeight: 800 }}>{networkLabel}</span>
+            <span style={{ ...modal.summaryValue, color: networkCfg?.color, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {networkCfg?.logo && (
+                <img src={networkCfg.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover", background: "#fff" }} />
+              )}
+              {networkLabel}
+            </span>
           </div>
           <div style={modal.summaryRow}>
             <span style={modal.summaryLabel}>Bundle</span>
@@ -803,40 +847,41 @@ export default function StorePage({ setPage }) {
   const categoryBar = (
     <div style={styles.catBar} role="tablist" aria-label="Product categories">
       {availableNetworks.map((netKey) => {
-        const c = NETWORK_CONFIG[netKey] || { label: netKey, logo: null, color: "#8b98ab" };
+        const c = NETWORK_CONFIG[netKey];
         const on = step === 2 && network === netKey;
         return (
           <button
             key={netKey}
             role="tab"
             aria-selected={on}
+            className={`st-chip ${on ? "on" : ""}`}
+            style={tileVars(c)}
             onClick={() => goToStep(2, netKey)}
-            style={{
-              ...styles.catChip,
-              ...(on ? { background: c.color + "26", border: `1px solid ${c.color}`, color: c.color } : {}),
-            }}
           >
-            {c.logo ? <img src={c.logo} alt="" style={styles.catLogo} /> : <span>📡</span>}
-            {(c.label || netKey).replace(" (Vodafone)", "")}
+            <span className="st-mk" aria-hidden="true">
+              {c?.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+              <b>{markOf(c, netKey)}</b>
+            </span>
+            {(c?.label || netKey).replace(" (Vodafone)", "")}
           </button>
         );
       })}
       <button
         role="tab"
         aria-selected={step === "checker"}
+        className={`st-chip ${step === "checker" ? "on" : ""}`}
+        style={tileVars(CHECKERS_TILE)}
         onClick={() => setStep("checker")}
-        style={{
-          ...styles.catChip,
-          ...(step === "checker" ? { background: CHECKERS_TILE.color + "26", border: `1px solid ${CHECKERS_TILE.color}`, color: CHECKERS_TILE.color } : {}),
-        }}
       >
-        <span>{CHECKERS_TILE.emoji}</span>Checkers
+        <span className="st-mk" aria-hidden="true" style={{ fontSize: 13 }}>{CHECKERS_TILE.emoji}</span>
+        Checkers
       </button>
     </div>
   );
 
   return (
     <div style={styles.container}>
+      <style>{STORE_CSS}</style>
 
       {/* HEADER */}
       <div style={styles.hero}>
@@ -872,59 +917,32 @@ export default function StorePage({ setPage }) {
 
             <div style={styles.landingGrid}>
               {availableNetworks.map((netKey) => {
-                const c = NETWORK_CONFIG[netKey] || {
-                  label: netKey, logo: null, color: "#8b98ab",
-                  bg: "rgba(255,255,255,0.04)", border: "rgba(255,255,255,0.1)",
-                };
+                const c = NETWORK_CONFIG[netKey];
                 return (
-                  <div
+                  <button
                     key={netKey}
-                    style={{
-                      ...styles.landingTile,
-                      background: c.bg,
-                      border: `1px solid ${c.border}`,
-                    }}
+                    className="st-tile"
+                    style={tileVars(c)}
                     onClick={() => goToStep(2, netKey)}
                   >
-                    {c.tag && (
-                      <div style={{
-                        ...styles.landingTag,
-                        background: c.tagColor + "22",
-                        color: c.tagColor,
-                        border: `1px solid ${c.tagColor}44`,
-                      }}>
-                        {c.tag}
-                      </div>
-                    )}
-                    <div style={styles.landingLogoWrap}>
-                      {c.logo ? (
-                        <img src={c.logo} alt={c.label} style={styles.landingLogo} />
-                      ) : (
-                        <div style={{ fontSize: 34 }}>📡</div>
-                      )}
-                    </div>
-                    <div style={{ ...styles.landingName, color: c.color }}>{c.label}</div>
-                    <div style={{ ...styles.bundleCta, color: c.color }}>Select →</div>
-                  </div>
+                    {c?.tag && <span className="tag">{c.tag}</span>}
+                    <span className="st-mk" aria-hidden="true">
+                      {c?.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+                      <b>{markOf(c, netKey)}</b>
+                    </span>
+                    {c?.label || netKey}
+                    <span className="cta">Select →</span>
+                  </button>
                 );
               })}
 
               {/* CHECKERS TILE — same grid, same size */}
-              <div
-                style={{
-                  ...styles.landingTile,
-                  background: CHECKERS_TILE.bg,
-                  border: `1px solid ${CHECKERS_TILE.border}`,
-                }}
-                onClick={() => setStep("checker")}
-              >
-                <div style={styles.landingLogoWrap}>
-                  <div style={{ fontSize: 34 }}>{CHECKERS_TILE.emoji}</div>
-                </div>
-                <div style={{ ...styles.landingName, color: CHECKERS_TILE.color }}>{CHECKERS_TILE.label}</div>
-                <div style={styles.landingDesc}>{CHECKERS_TILE.desc}</div>
-                <div style={{ ...styles.bundleCta, color: CHECKERS_TILE.color }}>Select →</div>
-              </div>
+              <button className="st-tile" style={tileVars(CHECKERS_TILE)} onClick={() => setStep("checker")}>
+                <span className="st-mk" aria-hidden="true" style={{ fontSize: 26 }}>{CHECKERS_TILE.emoji}</span>
+                {CHECKERS_TILE.label}
+                <span className="desc">{CHECKERS_TILE.desc}</span>
+                <span className="cta">Select →</span>
+              </button>
             </div>
 
             <button style={styles.trackBtn} onClick={handleTrackOrder}>
@@ -940,18 +958,6 @@ export default function StorePage({ setPage }) {
 
             <p style={styles.stepLabel}>Pick a Bundle</p>
 
-            <div style={{
-              ...styles.networkPill,
-              background: cfg.bg,
-              border: `1px solid ${cfg.border}`,
-              color: cfg.color,
-            }}>
-              {cfg.logo ? (
-                <img src={cfg.logo} alt={networkLabel} style={styles.networkPillLogo} />
-              ) : null}
-              {networkLabel}
-            </div>
-
             {bundles.length === 0 && (
               <div style={{ textAlign: "center", padding: "30px 0 10px" }}>
                 <div style={{ fontSize: 36, marginBottom: 8 }}>📭</div>
@@ -959,34 +965,28 @@ export default function StorePage({ setPage }) {
               </div>
             )}
 
-            <div style={styles.bundleGrid}>
+            <div className="st-list" style={tileVars(cfg)}>
               {bundles.map((item, i) => {
-                const accent = bundleAccents[i % bundleAccents.length];
                 const soldOut = item.in_stock === false;
                 return (
-                  <div
+                  <button
                     key={i}
-                    style={{
-                      ...styles.bundleCard,
-                      border: `1px solid ${soldOut ? "rgba(239,68,68,0.2)" : accent.border}`,
-                      ...(soldOut ? { opacity: 0.5, cursor: "not-allowed" } : {}),
-                    }}
+                    className="st-row"
+                    disabled={soldOut}
                     onClick={() => { if (!soldOut) setSelected(item); }}
                   >
-                    <div style={{ ...styles.bundleBar, background: soldOut ? "#ef4444" : accent.price }} />
-                    <div style={styles.bundleSize}>{item.bundle}</div>
-                    <div style={{ ...styles.bundlePrice, color: soldOut ? "#ef4444" : accent.price }}>
-                      GH₵ {Number(item.final_price).toFixed(2)}
-                    </div>
-                    <div style={{
-                      ...styles.bundleBtn,
-                      color: soldOut ? "#ef4444" : accent.price,
-                      background: soldOut ? "rgba(239,68,68,0.08)" : accent.price + "1f",
-                      border: `1px solid ${soldOut ? "rgba(239,68,68,0.3)" : accent.price + "55"}`,
-                    }}>
-                      {soldOut ? "Out of stock" : "Buy now"}
-                    </div>
-                  </div>
+                    <span className="top">
+                      <span className="st-mk" aria-hidden="true">
+                        {cfg.logo && <img src={cfg.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+                        <b>{markOf(cfg, network)}</b>
+                      </span>
+                      {networkLabel.replace(" (Vodafone)", "")}
+                    </span>
+                    <span className="st-size">{item.bundle}</span>
+                    {soldOut
+                      ? <span className="st-out">Out of stock</span>
+                      : <span className="st-price">GH₵ {Number(item.final_price).toFixed(2)}</span>}
+                  </button>
                 );
               })}
             </div>
@@ -1007,26 +1007,20 @@ export default function StorePage({ setPage }) {
               </div>
             )}
 
-            <div style={styles.checkerGrid}>
+            <div className="st-list">
               {checkerProducts.map((item, i) => {
                 const c = CHECKER_CONFIG[item.checker_type] || {
-                  label: item.checker_type, emoji: "🎫", color: "#8b98ab",
-                  bg: "rgba(255,255,255,0.04)", border: "rgba(255,255,255,0.1)",
+                  label: item.checker_type, emoji: "🎫", desc: "", ...FALLBACK_TILE,
                 };
                 return (
-                  <div
-                    key={i}
-                    style={{ ...styles.checkerCard, background: c.bg, border: `1px solid ${c.border}` }}
-                    onClick={() => setCheckerSelected(item)}
-                  >
-                    <div style={styles.productTypeEmoji}>{c.emoji}</div>
-                    <div style={{ ...styles.networkName, color: c.color }}>{c.label}</div>
-                    <div style={{ ...styles.productTypeDesc, marginBottom: 2 }}>{c.desc}</div>
-                    <div style={{ ...styles.bundlePrice, color: c.color }}>
-                      GH₵ {Number(item.final_price).toFixed(2)}
-                    </div>
-                    <div style={{ ...styles.bundleCta, color: c.color }}>Select →</div>
-                  </div>
+                  <button key={i} className="st-row" style={tileVars(c)} onClick={() => setCheckerSelected(item)}>
+                    <span className="top">
+                      <span className="st-mk" aria-hidden="true" style={{ fontSize: 13 }}>{c.emoji}</span>
+                      {c.label}
+                    </span>
+                    <span className="st-size">GH₵ {Number(item.final_price).toFixed(2)}</span>
+                    <span className="st-sub">{c.desc}</span>
+                  </button>
                 );
               })}
             </div>
