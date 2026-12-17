@@ -206,175 +206,165 @@ export default function AgentStoreSettings({ user, setPage }) {
         }
     };
 
+    const nameLocked = storeNameSaving || storeNameInput.trim() === storeName;
+    const logoLocked = storeLogoSaving || !storeLogoPreview || storeLogoPreview === storeLogo;
+    const shownName = storeName || user?.username || "Your store";
+    const shareText = `Buy data bundles from ${shownName}: ${storeLink}`;
+    const msgColor = (m) => (m.startsWith("✅") ? "#4ade80" : m.startsWith("Removed") ? "#b3bece" : "#f87171");
+
     return (
         <div style={styles.container}>
-            <div style={styles.header}>
-                <div style={styles.headerBadge}>🎨 Store Settings</div>
-                <h2 style={styles.title}>Customize Your Store</h2>
-                <p style={styles.subtitle}>Your link, display name, and logo</p>
+            <div style={styles.topBar}>
+                <button style={styles.backCircle} onClick={() => setPage("agent-dashboard")} aria-label="Back">←</button>
+                <div>
+                    <div style={styles.title}>Store settings</div>
+                    <div style={styles.subtitle}>Your link, name and logo</div>
+                </div>
             </div>
 
             <div style={styles.wrapper}>
-                <div style={styles.box}>
-                    {error && <div style={styles.errorBox}>⚠️ {error}</div>}
+                {error && <div style={styles.errorBox}>⚠️ {error}</div>}
 
-                    {loading ? (
-                        <div style={styles.emptyBox}>
-                            <div style={{ fontSize: 32, marginBottom: 8 }}>⏳</div>
-                            <p style={styles.emptyText}>Loading your store settings...</p>
-                        </div>
-                    ) : (
-                        <>
-                            <div style={styles.card}>
-                                <div style={styles.cardHeader}>
-                                    <span style={styles.cardTitle}>🏪 Your Store Link</span>
-                                    <span style={styles.storeLinkBadge}>Live</span>
-                                </div>
-                                <div style={styles.storeLinkText}>{storeLink}</div>
-                                <div style={styles.storeLinkBtns}>
-                                    <button style={styles.copyBtn} onClick={copyLink}>{copied ? "✅ Copied!" : "📋 Copy Link"}</button>
-                                    <button style={styles.visitBtn} onClick={() => window.open(storeLink, "_blank")}>🔗 Visit Store</button>
+                {loading ? (
+                    <p style={styles.emptyText}>Loading your store settings...</p>
+                ) : (
+                    <>
+                        {/* PREVIEW: what customers see */}
+                        <div style={styles.preview}>
+                            <div style={styles.previewTop}>
+                                <img
+                                    src={storeLogoPreview || asset("evosdata.png")}
+                                    alt=""
+                                    style={styles.previewLogo}
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={styles.previewName}>{shownName}</div>
+                                    <div style={styles.previewLive}><span style={styles.dot} /> Store online</div>
                                 </div>
                             </div>
-
-                            <div style={styles.card}>
-                                <div style={styles.cardHeader}>
-                                    <span style={styles.cardTitle}>✏️ Store Display Name</span>
-                                    {storeName && (
-                                        <span style={styles.cardCurrent}>
-                                            Current: <strong style={{ color: "#ffb020" }}>{storeName}</strong>
-                                        </span>
-                                    )}
-                                </div>
-                                <p style={styles.cardHint}>
-                                    This name appears on your store page and in your store link. e.g.{" "}
-                                    <span style={{ color: "#ffb020", fontFamily: "monospace", fontSize: 11 }}>
-                                        /store/{user?.id}/{storeName ? slugify(storeName) : "your-store-name"}
-                                    </span>
-                                </p>
-                                <input
-                                    type="text"
-                                    placeholder={`e.g. ${user?.username || "My Data Store"}`}
-                                    value={storeNameInput}
-                                    maxLength={40}
-                                    onChange={(e) => setStoreNameInput(e.target.value)}
-                                    style={styles.cardInput}
-                                />
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                    <span style={{ fontSize: 11, color: "#6c7a8f" }}>{storeNameInput.length}/40 characters</span>
-                                    {storeNameMsg && (
-                                        <span style={{ fontSize: 12, fontWeight: 700, color: storeNameMsg.startsWith("✅") ? "#22c55e" : "#f87171" }}>
-                                            {storeNameMsg}
-                                        </span>
-                                    )}
-                                </div>
+                            <div style={styles.linkBox}>{storeLink}</div>
+                            <div style={styles.shareRow}>
+                                <button style={styles.copyBtn} onClick={copyLink}>{copied ? "Copied" : "Copy link"}</button>
                                 <button
-                                    onClick={saveStoreName}
-                                    disabled={storeNameSaving || storeNameInput.trim() === storeName}
-                                    style={{
-                                        ...styles.cardBtn,
-                                        opacity: storeNameSaving || storeNameInput.trim() === storeName ? 0.5 : 1,
-                                        cursor:  storeNameSaving || storeNameInput.trim() === storeName ? "not-allowed" : "pointer",
-                                    }}
+                                    style={styles.waBtn}
+                                    onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank")}
                                 >
-                                    {storeNameSaving ? "Saving..." : "Save Store Name"}
+                                    Share on WhatsApp
                                 </button>
                             </div>
+                            <button style={styles.visitBtn} onClick={() => window.open(storeLink, "_blank")}>Visit my store</button>
+                        </div>
 
-                            <div style={styles.card}>
-                                <div style={styles.cardHeader}>
-                                    <span style={styles.cardTitle}>🖼️ Store Logo</span>
-                                </div>
-                                <p style={styles.cardHint}>
-                                    Shown at the top of your store page. If you don't set one,
-                                    customers see the default EVOS logo instead.
-                                </p>
+                        {/* NAME */}
+                        <div style={styles.card}>
+                            <div style={styles.cardTitle}>Store name</div>
+                            <p style={styles.cardHint}>
+                                Shown at the top of your store and in your link:{" "}
+                                <span style={styles.mono}>/store/{user?.id}/{storeName ? slugify(storeName) : "your-store-name"}</span>
+                            </p>
+                            <input
+                                type="text"
+                                placeholder={`e.g. ${user?.username || "My Data Store"}`}
+                                value={storeNameInput}
+                                maxLength={40}
+                                onChange={(e) => setStoreNameInput(e.target.value)}
+                                style={styles.cardInput}
+                            />
+                            <div style={styles.metaRow}>
+                                <span style={styles.count}>{storeNameInput.length}/40</span>
+                                {storeNameMsg && <span style={{ fontSize: 12.5, fontWeight: 700, color: msgColor(storeNameMsg) }}>{storeNameMsg}</span>}
+                            </div>
+                            <button
+                                onClick={saveStoreName}
+                                disabled={nameLocked}
+                                style={{ ...styles.cardBtn, opacity: nameLocked ? 0.45 : 1, cursor: nameLocked ? "not-allowed" : "pointer" }}
+                            >
+                                {storeNameSaving ? "Saving..." : "Save name"}
+                            </button>
+                        </div>
 
-                                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12 }}>
-                                    <img
-                                        src={storeLogoPreview || asset("evosdata.png")}
-                                        alt="Store logo preview"
-                                        style={{
-                                            width: 64, height: 64, objectFit: "cover", borderRadius: 14,
-                                            border: "1px solid rgba(255,255,255,0.08)", background: "rgba(11,16,23,0.75)",
-                                        }}
-                                    />
+                        {/* LOGO */}
+                        <div style={styles.card}>
+                            <div style={styles.cardTitle}>Store logo</div>
+                            <p style={styles.cardHint}>
+                                Shown at the top of your store. Without one, customers see the default EVOS logo.
+                            </p>
+                            <div style={styles.logoRow}>
+                                <img
+                                    src={storeLogoPreview || asset("evosdata.png")}
+                                    alt="Store logo preview"
+                                    style={styles.logoImg}
+                                />
+                                <div>
                                     <label style={styles.logoChooseBtn}>
-                                        Choose Image
+                                        Choose image
                                         <input type="file" accept="image/*" onChange={handleLogoFile} style={{ display: "none" }} />
                                     </label>
-                                </div>
-
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                                    <span style={{ fontSize: 11, color: "#6c7a8f" }}>Square images work best</span>
-                                    {storeLogoMsg && (
-                                        <span style={{ fontSize: 12, fontWeight: 700, color: storeLogoMsg.startsWith("✅") ? "#22c55e" : storeLogoMsg.startsWith("Removed") ? "#b3bece" : "#f87171" }}>
-                                            {storeLogoMsg}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div style={{ display: "flex", gap: 8 }}>
-                                    <button
-                                        onClick={saveStoreLogo}
-                                        disabled={storeLogoSaving || !storeLogoPreview || storeLogoPreview === storeLogo}
-                                        style={{
-                                            ...styles.cardBtn,
-                                            marginTop: 0,
-                                            opacity: storeLogoSaving || !storeLogoPreview || storeLogoPreview === storeLogo ? 0.5 : 1,
-                                            cursor:  storeLogoSaving || !storeLogoPreview || storeLogoPreview === storeLogo ? "not-allowed" : "pointer",
-                                        }}
-                                    >
-                                        {storeLogoSaving ? "Saving..." : "Save Logo"}
-                                    </button>
-                                    {storeLogo && (
-                                        <button
-                                            onClick={removeStoreLogo}
-                                            disabled={storeLogoSaving}
-                                            style={{
-                                                marginTop: 0, padding: "12px", borderRadius: 12, border: "1px solid rgba(239,68,68,0.3)",
-                                                background: "rgba(239,68,68,0.1)", color: "#f87171", fontWeight: 800, fontSize: 13,
-                                                opacity: storeLogoSaving ? 0.5 : 1, cursor: storeLogoSaving ? "not-allowed" : "pointer",
-                                            }}
-                                        >
-                                            Remove
-                                        </button>
-                                    )}
+                                    <div style={styles.count}>Square images work best</div>
                                 </div>
                             </div>
-                        </>
-                    )}
+                            {storeLogoMsg && <div style={{ fontSize: 12.5, fontWeight: 700, color: msgColor(storeLogoMsg), marginBottom: 10 }}>{storeLogoMsg}</div>}
+                            <div style={{ display: "flex", gap: 8 }}>
+                                <button
+                                    onClick={saveStoreLogo}
+                                    disabled={logoLocked}
+                                    style={{ ...styles.cardBtn, marginTop: 0, opacity: logoLocked ? 0.45 : 1, cursor: logoLocked ? "not-allowed" : "pointer" }}
+                                >
+                                    {storeLogoSaving ? "Saving..." : "Save logo"}
+                                </button>
+                                {storeLogo && (
+                                    <button
+                                        onClick={removeStoreLogo}
+                                        disabled={storeLogoSaving}
+                                        style={{ ...styles.removeBtn, opacity: storeLogoSaving ? 0.5 : 1, cursor: storeLogoSaving ? "not-allowed" : "pointer" }}
+                                    >
+                                        Remove
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                )}
 
-                    <button style={styles.backDashBtn} onClick={() => setPage("agent-dashboard")}>← Back to Dashboard</button>
-                </div>
+                <button style={styles.backDashBtn} onClick={() => setPage("agent-dashboard")}>Back to dashboard</button>
             </div>
         </div>
     );
 }
 
 const styles = {
-    container: { padding: "28px 18px 80px", minHeight: "auto", fontFamily: "'Nunito', 'Poppins', ui-rounded, system-ui, Arial", color: "#202a38" },
-    header: { textAlign: "center", marginBottom: 20 },
-    headerBadge: { display: "inline-block", padding: "5px 18px", borderRadius: 50, background: "linear-gradient(135deg, #e0e7ff, #ccfbf1)", border: "1px solid #99f6e4", color: "#0f9d8e", fontSize: 12, fontWeight: 800, marginBottom: 10, letterSpacing: "0.5px" },
-    title: { fontSize: 26, fontWeight: 900, color: "#f4f6f9", margin: "0 0 6px", letterSpacing: "-0.5px" },
-    subtitle: { fontSize: 13, color: "#8b98ab", margin: 0, fontWeight: 600 },
+    container: { padding: "16px 16px 80px", minHeight: "auto", fontFamily: "ui-sans-serif, system-ui, Arial", color: "#e5e7eb" },
+    topBar: { display: "flex", alignItems: "center", gap: 12, maxWidth: 520, margin: "0 auto 14px" },
+    backCircle: { width: 38, height: 38, borderRadius: 12, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.05)", color: "#b3bece", fontSize: 17, cursor: "pointer", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" },
+    title: { fontSize: 18, fontWeight: 800, color: "#f4f6f9" },
+    subtitle: { fontSize: 12, color: "#8b98ab", fontWeight: 600, marginTop: 1 },
     wrapper: { maxWidth: 520, margin: "0 auto" },
-    box: { background: "rgba(22,30,41,0.85)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", padding: "24px 20px", borderRadius: 24, border: "1px solid rgba(255,255,255,0.07)", boxShadow: "0 8px 40px rgba(0,0,0,0.3)" },
     errorBox: { background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", padding: "12px 16px", borderRadius: 12, fontSize: 14, marginBottom: 16 },
-    emptyBox: { textAlign: "center", padding: "30px 0" },
-    emptyText: { color: "#8b98ab", fontSize: 14, margin: 0, fontWeight: 600 },
-    card: { background: "rgba(11,16,23,0.4)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, padding: "18px 16px", marginBottom: 16 },
-    cardHeader: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
-    cardTitle: { fontWeight: 800, fontSize: 14, color: "#f4f6f9" },
-    cardCurrent: { fontSize: 12, color: "#8b98ab" },
-    cardHint: { fontSize: 12, color: "#6c7a8f", margin: "0 0 12px", lineHeight: 1.6 },
-    cardInput: { width: "100%", padding: "12px 14px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(11,16,23,0.75)", color: "#e5e7eb", fontSize: 14, marginBottom: 8, boxSizing: "border-box", outline: "none" },
-    cardBtn: { marginTop: 10, width: "100%", padding: "12px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #ffb020, #f59300)", color: "#000", fontWeight: 900, fontSize: 14, cursor: "pointer" },
-    logoChooseBtn: { padding: "10px 16px", borderRadius: 12, border: "1px solid rgba(255,176,32,0.3)", background: "rgba(255,176,32,0.1)", color: "#ffb020", fontWeight: 800, fontSize: 13, cursor: "pointer" },
-    storeLinkBadge: { fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 50, background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", color: "#22c55e", textTransform: "uppercase" },
-    storeLinkText: { fontSize: 13, color: "#8b98ab", wordBreak: "break-all", lineHeight: 1.5, marginBottom: 14, background: "rgba(11,16,23,0.5)", padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.05)" },
-    storeLinkBtns: { display: "flex", gap: 10 },
-    copyBtn: { flex: 1, padding: "11px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #ffb020, #f59300)", color: "#000", fontWeight: 900, fontSize: 13, cursor: "pointer" },
-    visitBtn: { flex: 1, padding: "11px", borderRadius: 12, border: "1px solid rgba(255,176,32,0.3)", background: "rgba(255,176,32,0.08)", color: "#ffb020", fontWeight: 800, fontSize: 13, cursor: "pointer" },
-    backDashBtn: { width: "100%", padding: "12px", borderRadius: 14, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#b3bece", fontWeight: 700, fontSize: 13, cursor: "pointer", marginTop: 4 },
+    emptyText: { color: "#8b98ab", fontSize: 14, textAlign: "center", padding: "30px 0", fontWeight: 600 },
+
+    preview: { padding: "18px 16px 16px", borderRadius: 22, marginBottom: 16, background: "linear-gradient(135deg, #1b2a3d, #121b27)", border: "1px solid rgba(255,255,255,0.09)" },
+    previewTop: { display: "flex", alignItems: "center", gap: 14, marginBottom: 14 },
+    previewLogo: { width: 60, height: 60, objectFit: "cover", borderRadius: 16, border: "1px solid rgba(255,255,255,0.1)", background: "#0b1017", flexShrink: 0 },
+    previewName: { fontSize: 21, fontWeight: 800, color: "#f4f6f9", lineHeight: 1.15, wordBreak: "break-word" },
+    previewLive: { display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "#8b98ab", fontWeight: 600, marginTop: 4 },
+    dot: { width: 8, height: 8, borderRadius: "50%", background: "#22c55e", display: "inline-block" },
+    linkBox: { fontSize: 12.5, color: "#b3bece", wordBreak: "break-all", lineHeight: 1.5, background: "#0b1017", padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.06)", marginBottom: 12 },
+    shareRow: { display: "flex", gap: 10, marginBottom: 10 },
+    copyBtn: { flex: 1, padding: 13, borderRadius: 50, border: "none", background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00", fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" },
+    waBtn: { flex: 1.3, padding: 13, borderRadius: 50, border: "none", background: "#25D366", color: "#06260f", fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" },
+    visitBtn: { width: "100%", padding: 12, borderRadius: 50, border: "1px solid rgba(255,255,255,0.12)", background: "transparent", color: "#e5e7eb", fontWeight: 700, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" },
+
+    card: { background: "#161e29", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 20, padding: "18px 16px", marginBottom: 16 },
+    cardTitle: { fontWeight: 800, fontSize: 16, color: "#f4f6f9", marginBottom: 4 },
+    cardHint: { fontSize: 12.5, color: "#8b98ab", margin: "0 0 14px", lineHeight: 1.6 },
+    mono: { color: "#ffcf5a", fontFamily: "monospace", fontSize: 11.5, wordBreak: "break-all" },
+    cardInput: { width: "100%", padding: "13px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "#0b1017", color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8, boxSizing: "border-box", outline: "none" },
+    metaRow: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, minHeight: 18 },
+    count: { fontSize: 11.5, color: "#8b98ab", marginTop: 6 },
+    cardBtn: { marginTop: 12, width: "100%", padding: 13, borderRadius: 50, border: "none", background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00", fontWeight: 800, fontSize: 14.5, fontFamily: "inherit" },
+    removeBtn: { padding: "13px 20px", borderRadius: 50, border: "1px solid rgba(239,68,68,0.35)", background: "rgba(239,68,68,0.1)", color: "#f87171", fontWeight: 800, fontSize: 14, fontFamily: "inherit" },
+    logoRow: { display: "flex", alignItems: "center", gap: 14, marginBottom: 14 },
+    logoImg: { width: 72, height: 72, objectFit: "cover", borderRadius: 18, border: "1px solid rgba(255,255,255,0.1)", background: "#0b1017", flexShrink: 0 },
+    logoChooseBtn: { display: "inline-block", padding: "10px 18px", borderRadius: 50, border: "1px solid rgba(255,176,32,0.4)", background: "rgba(255,176,32,0.1)", color: "#ffcf5a", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
+    backDashBtn: { width: "100%", padding: 13, borderRadius: 50, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.09)", color: "#b3bece", fontWeight: 700, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" },
 };
