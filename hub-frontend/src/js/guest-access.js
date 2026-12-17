@@ -11,8 +11,9 @@ const BANNER_KEY = 'evos_guest_banner_dismissed';
 const STYLE_ID = 'evos-guest-style';
 
 const CSS = `
-.evos-guest-banner{position:relative;z-index:900;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:12px;line-height:1.45;background:rgba(22,163,74,.12);border-bottom:1px solid rgba(22,163,74,.35);color:inherit}
+.evos-guest-banner{position:sticky;top:0;z-index:900;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:12px;line-height:1.45;background:rgba(22,163,74,.12);border-bottom:1px solid rgba(22,163,74,.35);color:inherit}
 .evos-guest-banner__msg{flex:1;min-width:220px}
+body.has-guest-banner nav{top:var(--evos-guest-h,0px)}
 .evos-guest-banner a{color:var(--green,#16a34a);font-weight:700;text-decoration:none}
 .evos-guest-banner button{background:none;border:0;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.7}
 .evos-guest-chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid rgba(128,128,128,.4);opacity:.85}
@@ -99,10 +100,25 @@ export function mountGuestBanner() {
     el.querySelector('button').addEventListener('click', () => {
         try { sessionStorage.setItem(BANNER_KEY, '1'); } catch (e) { /* ignore */ }
         el.remove();
+        clearBannerOffset();
     });
     document.body.insertBefore(el, document.body.firstChild);
+    // A fixed page header would otherwise sit underneath the banner: push it down by the banner's height.
+    const setOffset = () => {
+        if (!el.isConnected) return;
+        document.documentElement.style.setProperty('--evos-guest-h', el.offsetHeight + 'px');
+        document.body.classList.add('has-guest-banner');
+    };
+    setOffset();
+    window.addEventListener('resize', setOffset);
+}
+
+function clearBannerOffset() {
+    document.body.classList.remove('has-guest-banner');
+    document.documentElement.style.removeProperty('--evos-guest-h');
 }
 
 export function unmountGuestBanner() {
     document.querySelectorAll('.evos-guest-banner').forEach((n) => n.remove());
+    clearBannerOffset();
 }
