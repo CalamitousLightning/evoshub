@@ -103,248 +103,137 @@ export default function Success() {
     });
   }, [status]);
 
+  const go = (path) => () => { window.location.href = withBase(path); };
+
   return (
     <div style={s.page}>
+      <style>{CSS}</style>
       <div style={s.card}>
 
         {/* ── VERIFYING ── */}
         {status === "verifying" && (
-          <>
-            <div style={s.spinner}>⏳</div>
-            <h2 style={s.title}>Verifying Payment</h2>
-            <p style={s.sub}>Please wait, this takes a few seconds...</p>
-          </>
+          <Block kind="wait" title="Verifying payment" sub="Please wait, this takes a few seconds..." />
         )}
 
         {/* ── AGENT FEE ── */}
         {status === "agent_fee_success" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(255,176,32,0.12)", border: "2px solid rgba(255,176,32,0.35)" }}>🚀</div>
-            <h2 style={{ ...s.title, color: "#ffb020" }}>Payment Received</h2>
-            <p style={s.sub}>
-              We confirm your GH₵50 payment about 30 minutes from now, then your account becomes an agent account automatically.
-              You can close this page.
-            </p>
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase(`/become-agent${reference ? `?reference=${encodeURIComponent(reference)}` : ""}`)}>
-                ⏱ See activation status
-              </button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/dashboard")}>🏠 Dashboard</button>
-            </div>
-          </>
+          <Block kind="ok" title="Payment received"
+            sub="We confirm your GH₵50 payment about 30 minutes from now, then your account becomes an agent account automatically. You can close this page.">
+            <Btns primary="See activation status" onPrimary={go(`/become-agent${reference ? `?reference=${encodeURIComponent(reference)}` : ""}`)} secondary="Dashboard" onSecondary={go("/dashboard")} />
+          </Block>
         )}
 
         {/* ── WALLET TOP-UP (customer) ── */}
         {(status === "wallet_topup_verifying" || status === "wallet_topup_pending" || status === "wallet_topup_success") && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(34,197,94,0.15)", border: "2px solid rgba(34,197,94,0.3)" }}>
-              {status === "wallet_topup_success" ? "💰" : "⏳"}
-            </div>
-            <h2 style={{ ...s.title, color: "#22c55e" }}>
-              {status === "wallet_topup_success" ? "Wallet topped up!" : status === "wallet_topup_verifying" ? "Confirming your payment…" : "Still confirming"}
-            </h2>
-            <p style={s.sub}>
-              {status === "wallet_topup_success" ? `New balance: GH₵ ${Number(walletTop?.balance || 0).toFixed(2)}`
-                : status === "wallet_topup_pending" ? "Your payment is being confirmed. Check your wallet in a minute." : "One moment"}
-            </p>
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/shop")}>📡 Buy Data Now</button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/dashboard")}>🏠 Dashboard</button>
-            </div>
-          </>
+          <Block
+            kind={status === "wallet_topup_success" ? "ok" : "wait"}
+            title={status === "wallet_topup_success" ? "Wallet topped up" : status === "wallet_topup_verifying" ? "Confirming your payment..." : "Still confirming"}
+            sub={status === "wallet_topup_success" ? "Your payment was successful." : status === "wallet_topup_pending" ? "Your payment is being confirmed. Check your wallet in a minute." : "One moment"}
+          >
+            {status === "wallet_topup_success" && (
+              <div style={s.amountBox}>
+                <div style={s.amountLabel}>New balance</div>
+                <div style={s.amountVal}>GH₵ {Number(walletTop?.balance || 0).toFixed(2)}</div>
+              </div>
+            )}
+            <Btns primary="Buy data now" onPrimary={go("/shop")} secondary="Dashboard" onSecondary={go("/dashboard")} />
+          </Block>
         )}
 
-        {/* ── DEPOSIT SUCCESS ── */}
+        {/* ── DEPOSIT SUCCESS (agent) ── */}
         {status === "deposit_success" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(34,197,94,0.15)", border: "2px solid rgba(34,197,94,0.3)" }}>
-              💰
-            </div>
-            <h2 style={{ ...s.title, color: "#22c55e" }}>Wallet Topped Up!</h2>
-            <p style={s.sub}>Your payment was successful</p>
-
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/agent-buy-data")}>
-                📡 Buy Data Now
-              </button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/agent-dashboard")}>
-                🏠 Dashboard
-              </button>
-            </div>
-          </>
+          <Block kind="ok" title="Wallet topped up" sub="Your payment was successful.">
+            <Btns primary="Buy data now" onPrimary={go("/agent-buy-data")} secondary="Dashboard" onSecondary={go("/agent-dashboard")} />
+          </Block>
         )}
 
         {/* ── AFA ── */}
         {status === "afa_verifying" && (
-          <>
-            <div style={s.spinner}>⏳</div>
-            <h2 style={s.title}>Verifying Payment</h2>
-            <p style={s.sub}>Submitting your AFA registration, this takes a few seconds...</p>
-          </>
+          <Block kind="wait" title="Verifying payment" sub="Submitting your AFA registration, this takes a few seconds..." />
         )}
         {status === "afa_success" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(34,197,94,0.15)", border: "2px solid rgba(34,197,94,0.3)" }}>📝</div>
-            <h2 style={{ ...s.title, color: "#22c55e" }}>AFA Registration Submitted</h2>
-            <p style={s.sub}>
-              {afaData?.phone_number ? `${afaData.phone_number} is being registered. ` : ""}
-              Approval can take a little while. Check progress anytime on the AFA page with the MTN number.
-            </p>
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/afa")}>🔎 Check Status</button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/")}>🏠 Go Home</button>
-            </div>
-          </>
+          <Block kind="ok" title="AFA registration submitted"
+            sub={`${afaData?.phone_number ? `${afaData.phone_number} is being registered. ` : ""}Approval can take a little while. Check progress anytime on the AFA page with the MTN number.`}>
+            <Btns primary="Check status" onPrimary={go("/afa")} secondary="Go home" onSecondary={go("/")} />
+          </Block>
         )}
         {status === "afa_rejected" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(239,68,68,0.15)", border: "2px solid rgba(239,68,68,0.3)" }}>⚠️</div>
-            <h2 style={{ ...s.title, color: "#f87171" }}>Registration Rejected</h2>
-            <p style={s.sub}>{afaData?.failure_reason || "The details could not be accepted."} Contact support with your payment reference for a refund or correction.</p>
-            <div style={s.btnGroup}>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/")}>🏠 Go Home</button>
-            </div>
-          </>
+          <Block kind="bad" title="Registration rejected"
+            sub={`${afaData?.failure_reason || "The details could not be accepted."} Contact support with your payment reference for a refund or correction.`}>
+            <Btns secondary="Go home" onSecondary={go("/")} />
+          </Block>
         )}
 
-        {/* ── CHECKER: VERIFYING ── */}
+        {/* ── CHECKER ── */}
         {status === "checker_verifying" && (
-          <>
-            <div style={s.spinner}>⏳</div>
-            <h2 style={s.title}>Verifying Payment</h2>
-            <p style={s.sub}>Fetching your serial number and PIN, this takes a few seconds...</p>
-          </>
+          <Block kind="wait" title="Verifying payment" sub="Fetching your serial number and PIN, this takes a few seconds..." />
         )}
 
-        {/* ── CHECKER: SUCCESS (serial + pin) ── */}
         {status === "checker_success" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(34,197,94,0.15)", border: "2px solid rgba(34,197,94,0.3)" }}>
-              🎓
-            </div>
-            <h2 style={{ ...s.title, color: "#22c55e" }}>Checker Purchased!</h2>
-            <p style={s.sub}>Your {checkerData?.checker_type} card{checkerData?.quantity > 1 ? "s are" : " is"} ready ✅</p>
-
+          <Block kind="ok" title="Checker purchased"
+            sub={`Your ${checkerData?.checker_type || ""} card${checkerData?.quantity > 1 ? "s are" : " is"} ready.`}>
             <div style={s.checkerCardList}>
               {(checkerData?.serial_numbers || []).map((card, i) => (
                 <div key={i} style={s.checkerCardBox}>
                   <div style={s.checkerCardRow}>
                     <span style={s.checkerCardLabel}>Serial</span>
                     <span style={s.checkerCardValue}>{card.serialNumber}</span>
-                    <button
-                      style={s.checkerCopyBtn}
-                      onClick={() => copyToClipboard(card.serialNumber, `s-${i}`)}
-                    >
-                      {copiedKey === `s-${i}` ? "✓" : "Copy"}
+                    <button style={s.checkerCopyBtn} onClick={() => copyToClipboard(card.serialNumber, `s-${i}`)}>
+                      {copiedKey === `s-${i}` ? "Copied" : "Copy"}
                     </button>
                   </div>
+                  <div style={s.ticketRule} />
                   <div style={s.checkerCardRow}>
                     <span style={s.checkerCardLabel}>PIN</span>
                     <span style={s.checkerCardValue}>{card.pin}</span>
-                    <button
-                      style={s.checkerCopyBtn}
-                      onClick={() => copyToClipboard(card.pin, `p-${i}`)}
-                    >
-                      {copiedKey === `p-${i}` ? "✓" : "Copy"}
+                    <button style={s.checkerCopyBtn} onClick={() => copyToClipboard(card.pin, `p-${i}`)}>
+                      {copiedKey === `p-${i}` ? "Copied" : "Copy"}
                     </button>
                   </div>
                 </div>
               ))}
             </div>
-            <p style={{ ...s.sub, margin: "0 0 20px", fontSize: 12 }}>
-              📩 We've also sent this by SMS to {checkerData?.phone_number}. Save it somewhere safe.
-            </p>
-
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/checkers")}>
-                🎓 Buy Another Checker
-              </button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/")}>
-                🏠 Go Home
-              </button>
-            </div>
-          </>
+            <p style={s.fine}>We've also sent this by SMS to {checkerData?.phone_number}. Save it somewhere safe.</p>
+            <Btns primary="Buy another checker" onPrimary={go("/checkers")} secondary="Go home" onSecondary={go("/")} />
+          </Block>
         )}
 
-        {/* ── CHECKER: STILL PROCESSING ── */}
         {status === "checker_pending" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(251,191,36,0.15)", border: "2px solid rgba(251,191,36,0.3)" }}>
-              ⏳
-            </div>
-            <h2 style={{ ...s.title, color: "#fbbf24" }}>Payment Received</h2>
-            <p style={s.sub}>
-              Your checker is still being processed — this can take a minute.
-              Use "Find your checker" on the Checkers page with your phone number to retrieve it shortly.
-            </p>
-
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/checkers")}>
-                🔎 Go to Checkers Page
-              </button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/")}>
-                🏠 Go Home
-              </button>
-            </div>
-          </>
+          <Block kind="wait" title="Payment received"
+            sub={'Your checker is still being processed. This can take a minute. Use "Find your checker" on the Checkers page with your phone number to retrieve it shortly.'}>
+            <Btns primary="Go to Checkers page" onPrimary={go("/checkers")} secondary="Go home" onSecondary={go("/")} />
+          </Block>
         )}
 
         {/* ── ORDER SUCCESS ── */}
         {status === "order_success" && (
-          <>
-            <div style={{ ...s.iconCircle, background: "rgba(255,176,32,0.15)", border: "2px solid rgba(255,176,32,0.3)" }}>
-              📦
-            </div>
-            <h2 style={{ ...s.title, color: "#ffb020" }}>Order Placed!</h2>
-            <p style={s.sub}>Payment received. Your order is being queued ✅</p>
-
-            <div style={s.summaryBox}>
-              <div style={{ ...s.summaryRow, borderBottom: "none" }}>
-                <span style={s.summaryLabel}>Status</span>
-                <span style={{ ...s.summaryVal, color: "#22c55e", fontWeight: 800 }}>
-                  ✅ Order is being queued
-                </span>
-              </div>
+          <Block kind="ok" title="Order placed" sub="Payment received. Your order is being queued.">
+            <div style={s.track}>
+              <TrackStep done label="Paid" />
+              <span style={s.trackLine} />
+              <TrackStep active label="Queued" />
+              <span style={{ ...s.trackLine, background: "rgba(255,255,255,0.12)" }} />
+              <TrackStep label="Delivered" />
             </div>
 
             {spinReady && (
-              <div style={{ margin: "0 0 14px", padding: "14px", borderRadius: 16, textAlign: "center",
-                            background: "linear-gradient(135deg, rgba(255,176,32,0.16), rgba(255,122,89,0.12))",
-                            border: "1px solid rgba(255,176,32,0.4)" }}>
-                <div style={{ fontSize: 28 }}>🎡</div>
-                <div style={{ fontWeight: 900, color: "#f4f6f9", fontSize: 16 }}>Your free spin is ready!</div>
-                <div style={{ fontSize: 13, color: "#b3bece", margin: "4px 0 10px" }}>Win free data up to 5GB or a random gift.</div>
-                <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/spin")}>Spin to Win</button>
+              <div style={s.spinBox}>
+                <div style={{ fontWeight: 800, color: "#f4f6f9", fontSize: 16 }}>Your free spin is ready</div>
+                <div style={{ fontSize: 13, color: "#b3bece", margin: "4px 0 12px" }}>Win free data up to 5GB or a random gift.</div>
+                <button style={s.goldBtn} onClick={go("/spin")}>Spin to win</button>
               </div>
             )}
 
-            {/* ── EVOSGPT PROMO BLOCK ── */}
             <div style={s.promoBox}>
-              <div style={s.promoBadge}>🚀 Bonus Unlocked</div>
-              <p style={s.promoHeadline}>
-                Your EvosData account unlocks more than data.
-              </p>
+              <div style={s.promoHead}>Try EVOSGPT, free</div>
               <p style={s.promoBody}>
-                Need help with CVs, business plans, school work, coding, or ideas?
-                Meet <strong style={{ color: "#f4f6f9" }}>EVOSGPT</strong> — your AI assistant.
+                Your EvosData account also works with EVOSGPT, your AI assistant for CVs, business plans, school work, coding and ideas.
               </p>
-              <p style={s.promoSub}>
-                Login with your EvosData details and start for free.
-              </p>
-              <a href={IS_HUB_MOUNT ? "/evosgpt" : "https://evoshub.xyz/evosgpt"} style={s.promoBtn}>
-                Try EVOSGPT →
-              </a>
+              <a href={IS_HUB_MOUNT ? "/evosgpt" : "https://evoshub.xyz/evosgpt"} style={s.promoBtn}>Open EVOSGPT</a>
             </div>
 
-            <div style={s.btnGroup}>
-              <button style={s.primaryBtn} onClick={() => window.location.href = withBase("/eta-track")}>
-                📍 Track Order
-              </button>
-              <button style={s.secondaryBtn} onClick={() => window.location.href = withBase("/")}>
-                🏠 Go Home
-              </button>
-            </div>
-          </>
+            <Btns primary="Track order" onPrimary={go("/eta-track")} secondary="Go home" onSecondary={go("/")} />
+          </Block>
         )}
 
       </div>
@@ -352,131 +241,96 @@ export default function Success() {
   );
 }
 
+// ── small pieces ────────────────────────────────────────────────────
+const CSS = `
+@keyframes evos-ring{from{stroke-dashoffset:176}to{stroke-dashoffset:0}}
+@keyframes evos-tick{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+@keyframes evos-spin{to{transform:rotate(360deg)}}
+.evos-ring{stroke-dasharray:176;animation:evos-ring .55s ease-out both}
+.evos-tick{stroke-dasharray:40;animation:evos-tick .35s .45s ease-out both}
+.evos-spinner{transform-origin:32px 32px;animation:evos-spin 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.evos-ring,.evos-tick,.evos-spinner{animation:none}}
+`;
+
+function Mark({ kind }) {
+  const color = kind === "ok" ? "#22c55e" : kind === "bad" ? "#f87171" : "#ffb020";
+  return (
+    <svg width="76" height="76" viewBox="0 0 64 64" style={{ display: "block", margin: "0 auto 16px" }} aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill={color} fillOpacity="0.14" />
+      {kind === "wait" ? (
+        <circle className="evos-spinner" cx="32" cy="32" r="28" fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray="44 132" />
+      ) : (
+        <circle className="evos-ring" cx="32" cy="32" r="28" fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" />
+      )}
+      {kind === "ok" && <path className="evos-tick" d="M20 33l8 8 16-17" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />}
+      {kind === "bad" && <path d="M23 23l18 18M41 23L23 41" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
+function Block({ kind, title, sub, children }) {
+  return (
+    <div role="status" aria-live="polite">
+      <Mark kind={kind} />
+      <h2 style={s.title}>{title}</h2>
+      <p style={s.sub}>{sub}</p>
+      {children}
+    </div>
+  );
+}
+
+function Btns({ primary, onPrimary, secondary, onSecondary }) {
+  return (
+    <div style={s.btnGroup}>
+      {primary && <button style={s.primaryBtn} onClick={onPrimary}>{primary}</button>}
+      {secondary && <button style={s.secondaryBtn} onClick={onSecondary}>{secondary}</button>}
+    </div>
+  );
+}
+
+function TrackStep({ label, done, active }) {
+  const c = done ? "#22c55e" : active ? "#ffb020" : "rgba(255,255,255,0.18)";
+  return (
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 64 }}>
+      <span style={{ width: 22, height: 22, borderRadius: "50%", background: done ? c : "transparent", border: `2px solid ${c}`, display: "grid", placeItems: "center", color: "#06260f", fontSize: 12, fontWeight: 900 }}>
+        {done ? "✓" : active ? <span style={{ width: 8, height: 8, borderRadius: "50%", background: c }} /> : null}
+      </span>
+      <span style={{ fontSize: 12, fontWeight: 700, color: done || active ? "#e5e7eb" : "#6c7a8f" }}>{label}</span>
+    </span>
+  );
+}
+
 const s = {
-  page: {
-    display: "flex", justifyContent: "center", alignItems: "center",
-    minHeight: "80vh", padding: "20px 16px",
-    fontFamily: "ui-sans-serif, system-ui, Arial",
-    color: "#e5e7eb",
-  },
-  card: {
-    width: "100%", maxWidth: 400,
-    background: "rgba(22,30,41,0.95)",
-    backdropFilter: "blur(20px)",
-    borderRadius: 24, padding: "32px 24px",
-    border: "1px solid rgba(255,255,255,0.08)",
-    boxShadow: "0 25px 60px rgba(0,0,0,0.5)",
-    textAlign: "center",
-  },
-  spinner: { fontSize: 48, marginBottom: 16, display: "block" },
-  iconCircle: {
-    width: 72, height: 72, borderRadius: "50%",
-    display: "flex", alignItems: "center", justifyContent: "center",
-    fontSize: 32, margin: "0 auto 18px",
-  },
-  title: { fontSize: 22, fontWeight: 900, color: "#f4f6f9", margin: "0 0 8px" },
-  sub: { fontSize: 14, color: "#8b98ab", fontWeight: 600, margin: "0 0 20px", lineHeight: 1.5 },
-  summaryBox: {
-    background: "rgba(11,16,23,0.5)",
-    border: "1px solid rgba(255,255,255,0.06)",
-    borderRadius: 16, padding: "4px 16px", marginBottom: 22,
-  },
-  summaryRow: {
-    display: "flex", justifyContent: "space-between", alignItems: "center",
-    padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,0.05)",
-  },
-  summaryLabel: { fontSize: 13, color: "#8b98ab", fontWeight: 600 },
-  summaryVal: { fontSize: 15, fontWeight: 700, color: "#e5e7eb" },
+  page: { display: "flex", justifyContent: "center", alignItems: "center", minHeight: "80vh", padding: "20px 16px", fontFamily: "ui-sans-serif, system-ui, Arial", color: "#e5e7eb" },
+  card: { width: "100%", maxWidth: 420, background: "#161e29", borderRadius: 26, padding: "30px 22px 24px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 25px 60px rgba(0,0,0,0.45)", textAlign: "center" },
+  title: { fontSize: 24, fontWeight: 800, color: "#f4f6f9", margin: "0 0 8px", letterSpacing: "-0.2px" },
+  sub: { fontSize: 14, color: "#9aa7ba", fontWeight: 500, margin: "0 0 22px", lineHeight: 1.55 },
+  fine: { fontSize: 12.5, color: "#8b98ab", margin: "0 0 20px", lineHeight: 1.5 },
 
-  /* ── EVOSGPT PROMO BLOCK STYLES ── */
-  promoBox: {
-    background: "linear-gradient(135deg, rgba(20,184,166,0.15), rgba(255,176,32,0.1))",
-    border: "1px solid rgba(20,184,166,0.3)",
-    borderRadius: 18,
-    padding: "20px 18px",
-    marginBottom: 22,
-    textAlign: "center",
-  },
-  promoBadge: {
-    display: "inline-block",
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: 0.5,
-    color: "#99f6e4",
-    background: "rgba(20,184,166,0.15)",
-    border: "1px solid rgba(20,184,166,0.35)",
-    borderRadius: 999,
-    padding: "4px 12px",
-    marginBottom: 12,
-  },
-  promoHeadline: {
-    fontSize: 15,
-    fontWeight: 800,
-    color: "#f4f6f9",
-    margin: "0 0 8px",
-    lineHeight: 1.4,
-  },
-  promoBody: {
-    fontSize: 13.5,
-    fontWeight: 600,
-    color: "#d4dbe4",
-    margin: "0 0 6px",
-    lineHeight: 1.5,
-  },
-  promoSub: {
-    fontSize: 12.5,
-    fontWeight: 600,
-    color: "#8b98ab",
-    margin: "0 0 16px",
-    lineHeight: 1.4,
-  },
-  promoBtn: {
-    display: "inline-block",
-    width: "100%",
-    boxSizing: "border-box",
-    padding: "13px",
-    borderRadius: 14,
-    border: "none",
-    background: "linear-gradient(135deg, #14b8a6, #4f46e5)",
-    color: "white",
-    fontWeight: 900,
-    fontSize: 14,
-    cursor: "pointer",
-    boxShadow: "0 4px 16px rgba(20,184,166,0.35)",
-    textDecoration: "none",
-    fontFamily: "inherit",
-  },
+  amountBox: { padding: "14px 16px", borderRadius: 18, background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)", margin: "0 0 20px" },
+  amountLabel: { fontSize: 12.5, fontWeight: 700, color: "#86efac" },
+  amountVal: { fontSize: 32, fontWeight: 800, color: "#4ade80", marginTop: 2, fontVariantNumeric: "tabular-nums" },
 
-  checkerCardList: { display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 },
-  checkerCardBox: {
-    background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.25)",
-    borderRadius: 12, padding: "10px 12px", textAlign: "left",
-  },
-  checkerCardRow: { display: "flex", alignItems: "center", gap: 8, padding: "4px 0" },
-  checkerCardLabel: { fontSize: 11, color: "#8b98ab", fontWeight: 700, width: 44, flexShrink: 0 },
-  checkerCardValue: {
-    fontSize: 13, color: "#f4f6f9", fontWeight: 800, fontFamily: "monospace",
-    flex: 1, wordBreak: "break-all",
-  },
-  checkerCopyBtn: {
-    fontSize: 11, fontWeight: 800, color: "#22c55e", background: "rgba(34,197,94,0.12)",
-    border: "1px solid rgba(34,197,94,0.3)", borderRadius: 8, padding: "4px 10px",
-    cursor: "pointer", flexShrink: 0, fontFamily: "inherit",
-  },
+  track: { display: "flex", alignItems: "flex-start", justifyContent: "center", gap: 4, margin: "0 0 22px" },
+  trackLine: { width: 38, height: 3, borderRadius: 3, background: "#22c55e", marginTop: 10 },
+
+  spinBox: { margin: "0 0 16px", padding: 16, borderRadius: 20, background: "linear-gradient(135deg, rgba(255,176,32,0.16), rgba(255,122,89,0.1))", border: "1px solid rgba(255,176,32,0.4)" },
+  goldBtn: { width: "100%", padding: 13, borderRadius: 50, border: "none", background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00", fontWeight: 800, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" },
+
+  promoBox: { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 20, padding: "16px 16px 14px", margin: "0 0 20px", textAlign: "left" },
+  promoHead: { fontSize: 15, fontWeight: 800, color: "#f4f6f9", marginBottom: 6 },
+  promoBody: { fontSize: 13, color: "#9aa7ba", margin: "0 0 12px", lineHeight: 1.55 },
+  promoBtn: { display: "block", textAlign: "center", boxSizing: "border-box", width: "100%", padding: 12, borderRadius: 50, background: "linear-gradient(135deg, #14b8a6, #4f46e5)", color: "#fff", fontWeight: 800, fontSize: 14, textDecoration: "none", fontFamily: "inherit" },
+
+  checkerCardList: { display: "flex", flexDirection: "column", gap: 12, marginBottom: 14 },
+  checkerCardBox: { background: "#0f1620", border: "1px dashed rgba(34,197,94,0.45)", borderRadius: 16, padding: "10px 14px", textAlign: "left" },
+  checkerCardRow: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0" },
+  ticketRule: { height: 0, borderTop: "1px dashed rgba(255,255,255,0.12)" },
+  checkerCardLabel: { fontSize: 11.5, color: "#8b98ab", fontWeight: 700, width: 44, flexShrink: 0 },
+  checkerCardValue: { fontSize: 14, color: "#f4f6f9", fontWeight: 800, fontFamily: "monospace", flex: 1, wordBreak: "break-all", letterSpacing: "0.04em" },
+  checkerCopyBtn: { fontSize: 12, fontWeight: 800, color: "#4ade80", background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: 50, padding: "5px 12px", cursor: "pointer", flexShrink: 0, fontFamily: "inherit" },
 
   btnGroup: { display: "flex", flexDirection: "column", gap: 10 },
-  primaryBtn: {
-    width: "100%", padding: "13px", borderRadius: 14, border: "none",
-    background: "linear-gradient(135deg, #22c55e, #16a34a)",
-    color: "white", fontWeight: 900, fontSize: 14, cursor: "pointer",
-    boxShadow: "0 4px 16px rgba(34,197,94,0.3)",
-    fontFamily: "inherit",
-  },
-  secondaryBtn: {
-    width: "100%", padding: "13px", borderRadius: 14,
-    border: "1px solid rgba(255,255,255,0.1)",
-    background: "rgba(255,255,255,0.05)",
-    color: "#b3bece", fontWeight: 700, fontSize: 14, cursor: "pointer",
-    fontFamily: "inherit",
-  },
+  primaryBtn: { width: "100%", padding: 14, borderRadius: 50, border: "none", background: "linear-gradient(135deg, #22c55e, #16a34a)", color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" },
+  secondaryBtn: { width: "100%", padding: 13, borderRadius: 50, border: "1px solid rgba(255,255,255,0.12)", background: "transparent", color: "#b3bece", fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit" },
 };
