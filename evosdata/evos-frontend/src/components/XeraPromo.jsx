@@ -70,12 +70,12 @@ function Popup({ page }) {
   };
   return (
     <div data-no-community role="dialog" aria-label={TITLE} style={{
-      position: "fixed", right: 16, bottom: 96, zIndex: 9000, maxWidth: 320,
-      padding: 16, borderRadius: 16, background: "var(--bg-2)", color: "var(--text)",
+      position: "fixed", right: 16, bottom: 96, zIndex: 9000, maxWidth: 260,
+      padding: 12, borderRadius: 14, background: "var(--bg-2)", color: "var(--text)",
       border: "1px solid var(--line-strong)", boxShadow: "0 10px 30px rgba(0,0,0,.45)",
     }}>
-      <div style={{ fontWeight: 700 }}>{TITLE}</div>
-      <div style={{ fontSize: 13, opacity: 0.85, margin: "6px 0 12px" }}>{BODY}</div>
+      <div style={{ fontWeight: 700, fontSize: 14 }}>{TITLE}</div>
+      <div style={{ fontSize: 12.5, opacity: 0.85, margin: "4px 0 10px" }}>{BODY}</div>
       <div style={{ display: "flex", gap: 8 }}>
         <a href={XERA_URL} onClick={dismiss} style={{ flex: 1, textAlign: "center", padding: "8px 0", borderRadius: 10, background: "var(--lime)", color: "#0b1017", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>Open XERA</a>
         <button onClick={dismiss} aria-label="Dismiss XERA announcement" style={{ padding: "8px 12px", borderRadius: 10, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,.25)", fontSize: 13, cursor: "pointer" }}>Not now</button>

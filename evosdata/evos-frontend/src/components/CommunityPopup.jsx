@@ -5,7 +5,7 @@ import { WhatsAppIcon } from "./Icons";
 const JOINED_KEY = "evosCommunityJoined";
 const SESSION_COUNT = "evosCommunityShown";
 const SESSION_LAST = "evosCommunityLast";
-const MAX_PER_SESSION = 4;       // never nag more than this per visit
+const MAX_PER_SESSION = 2;       // never nag more than this per visit
 const MIN_GAP_MS = 40 * 1000;    // and never twice within 40s
 
 // Buttons that mean "I'm closing / cancelling something" — when one of these is
