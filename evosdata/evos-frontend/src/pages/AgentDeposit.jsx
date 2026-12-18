@@ -99,288 +99,139 @@ export default function AgentDeposit({ user, setPage, authLoading }) {
     }
   };
 
-  return (
-    <div style={s.page}>
+  const fmt = (n) => Number(n).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-      {/* ── HEADER ── */}
-      <div style={s.header}>
-        <button style={s.backBtn} onClick={() => setPage("agent-dashboard")}>←</button>
-        <div style={s.headerMid}>
-          <div style={s.headerTitle}>Top Up Wallet</div>
-          <div style={s.headerSub}>Instant credit via Paystack</div>
-        </div>
-        <div style={s.walletPill}>
-          <span style={s.walletPillLabel}>Balance</span>
-          <span style={s.walletPillVal}>
-            {loading ? "—" : `GH₵ ${walletBalance.toFixed(2)}`}
-          </span>
+  return (
+    <div style={S.container}>
+      <div style={S.topBar}>
+        <button style={S.backBtn} onClick={() => setPage("agent-dashboard")} aria-label="Back">←</button>
+        <div>
+          <div style={S.title}>Top up wallet</div>
+          <div style={S.sub}>MoMo, card or bank, credited at once</div>
         </div>
       </div>
 
-      <div style={s.main}>
+      <div style={S.balanceCard}>
+        <div style={S.balLabel}>Wallet balance</div>
+        <div style={S.balVal}>{loading ? "—" : `GH₵ ${fmt(walletBalance)}`}</div>
+        {numAmount >= 1 && (
+          <div style={S.balAfter}>After top-up: GH₵ {fmt(walletBalance + numAmount)}</div>
+        )}
+      </div>
 
-        {/* ── HERO CARD ── */}
-        <div style={s.heroCard}>
-          <div style={s.heroIcon}>💳</div>
-          <div style={s.heroText}>
-            <div style={s.heroTitle}>Add Funds to Your Wallet</div>
-            <div style={s.heroSub}>Pay with MoMo, card or bank · Secured by Paystack</div>
+      <label style={S.label} htmlFor="dep-amt">How much do you want in your wallet?</label>
+      <div style={{ ...S.amountBox, borderColor: isValid ? "rgba(255,176,32,0.8)" : "rgba(255,176,32,0.45)" }}>
+        <span style={S.cur}>GH₵</span>
+        <input
+          id="dep-amt"
+          type="number"
+          inputMode="decimal"
+          min="1"
+          step="1"
+          placeholder="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          style={S.amountInput}
+        />
+      </div>
+
+      <div style={S.quickRow}>
+        {QUICK_AMOUNTS.map((q) => {
+          const on = numAmount === q;
+          return (
+            <button
+              key={q}
+              onClick={() => setAmount(String(q))}
+              style={{
+                ...S.quickChip,
+                background: on ? "linear-gradient(135deg,#ffcf5a,#ffb020)" : "rgba(255,255,255,0.05)",
+                color: on ? "#2a1c00" : "#b3bece",
+                border: on ? "1px solid #ffb020" : "1px solid rgba(255,255,255,0.09)",
+              }}
+            >
+              {q}
+            </button>
+          );
+        })}
+      </div>
+
+      {isValid ? (
+        <div style={S.receipt}>
+          <div style={S.row}><span style={S.rowL}>Added to wallet</span><span style={S.rowV}>GH₵ {fmt(numAmount)}</span></div>
+          <div style={S.row}><span style={S.rowL}>Paystack fee (1.95% + GH₵ 0.25)</span><span style={S.rowV}>GH₵ {fmt(fee)}</span></div>
+          <div style={S.rule} />
+          <div style={S.row}>
+            <span style={{ ...S.rowL, color: "#f4f6f9", fontWeight: 800 }}>You pay</span>
+            <span style={S.total}>GH₵ {fmt(totalCharge)}</span>
           </div>
         </div>
+      ) : (
+        <p style={S.hint}>Pick an amount or type your own. The Paystack fee is added on top, so the full amount lands in your wallet.</p>
+      )}
 
-        {/* ── AMOUNT INPUT ── */}
-        <div style={s.card}>
-          <div style={s.cardLabel}>Enter Amount (GH₵)</div>
+      {error && <div style={S.errorBox}>{error}</div>}
 
-          {/* Quick select */}
-          <div style={s.quickGrid}>
-            {QUICK_AMOUNTS.map((q) => (
-              <button
-                key={q}
-                style={{
-                  ...s.quickBtn,
-                  background: numAmount === q
-                    ? "linear-gradient(135deg, #ffb020, #f59300)"
-                    : "rgba(255,255,255,0.05)",
-                  border: numAmount === q
-                    ? "1px solid #ffb020"
-                    : "1px solid rgba(255,255,255,0.08)",
-                  color:      numAmount === q ? "#000" : "#b3bece",
-                  fontWeight: numAmount === q ? 900 : 600,
-                }}
-                onClick={() => setAmount(String(q))}
-              >
-                {q}
-              </button>
-            ))}
+      <button
+        onClick={handleDeposit}
+        disabled={!isValid || submitting}
+        style={{ ...S.primaryBtn, opacity: isValid && !submitting ? 1 : 0.4, cursor: isValid && !submitting ? "pointer" : "not-allowed" }}
+      >
+        {submitting ? "Opening Paystack…" : isValid ? `Pay GH₵ ${fmt(totalCharge)}` : "Enter an amount"}
+      </button>
+      <p style={S.secure}>Secured by Paystack. We never see your card or MoMo PIN.</p>
+
+      <div style={S.steps}>
+        {[
+          "Choose how much to add",
+          "Pay on Paystack with MoMo, card or bank",
+          "Your wallet is credited when payment succeeds",
+        ].map((t, i) => (
+          <div key={i} style={S.stepRow}>
+            <span style={S.stepNum}>{i + 1}</span>
+            <span style={S.stepText}>{t}</span>
           </div>
-
-          {/* Manual input */}
-          <div style={s.inputWrap}>
-            <span style={s.inputPrefix}>GH₵</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              placeholder="Enter custom amount"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              style={s.input}
-            />
-          </div>
-
-          {/* Fee breakdown */}
-          {numAmount >= 1 && (
-            <div style={s.breakdown}>
-              <div style={s.breakdownRow}>
-                <span style={s.breakdownLabel}>Wallet credit</span>
-                <span style={s.breakdownVal}>GH₵ {numAmount.toFixed(2)}</span>
-              </div>
-              <div style={s.breakdownRow}>
-                <span style={s.breakdownLabel}>Paystack fee (1.95% + GH₵ 0.25)</span>
-                <span style={{ ...s.breakdownVal, color: "#f59e0b" }}>+ GH₵ {fee.toFixed(2)}</span>
-              </div>
-              <div style={s.breakdownDivider} />
-              <div style={s.breakdownRow}>
-                <span style={{ ...s.breakdownLabel, color: "#f4f6f9", fontWeight: 800 }}>
-                  You pay
-                </span>
-                <span style={{ ...s.breakdownVal, color: "#22c55e", fontSize: 18, fontWeight: 900 }}>
-                  GH₵ {totalCharge.toFixed(2)}
-                </span>
-              </div>
-              <div style={s.breakdownNote}>
-                💡 GH₵ {numAmount.toFixed(2)} will be credited to your wallet
-              </div>
-            </div>
-          )}
-
-          {error && <div style={s.errorBox}>⚠️ {error}</div>}
-
-          <button
-            onClick={handleDeposit}
-            disabled={!isValid || submitting}
-            style={{
-              ...s.payBtn,
-              opacity: isValid && !submitting ? 1 : 0.4,
-              cursor:  isValid && !submitting ? "pointer" : "not-allowed",
-            }}
-          >
-            {submitting
-              ? "⏳ Redirecting..."
-              : isValid
-              ? `💳 Pay GH₵ ${totalCharge.toFixed(2)} via Paystack`
-              : "Enter an amount to continue"}
-          </button>
-
-          <p style={s.secureNote}>🔒 Payments secured & encrypted by Paystack</p>
-        </div>
-
-        {/* ── HOW IT WORKS ── */}
-        <div style={s.stepsCard}>
-          <div style={s.stepsTitle}>How it works</div>
-          {[
-            { icon: "1️⃣", text: "Enter the amount you want in your wallet" },
-            { icon: "2️⃣", text: "Pay securely via Paystack (MoMo, card, bank)" },
-            { icon: "3️⃣", text: "Wallet credited instantly on payment success" },
-          ].map((step, i) => (
-            <div key={i} style={s.stepRow}>
-              <span style={s.stepIcon}>{step.icon}</span>
-              <span style={s.stepText}>{step.text}</span>
-            </div>
-          ))}
-        </div>
-
+        ))}
       </div>
     </div>
   );
 }
 
-const s = {
-  page: {
-    minHeight: "auto",
-    color: "#e5e7eb",
-    fontFamily: "ui-sans-serif, system-ui, Arial",
-  },
+const S = {
+  container: { maxWidth: 480, margin: "0 auto", padding: "16px 16px 40px", color: "#e5e7eb", fontFamily: "ui-sans-serif, system-ui, Arial" },
 
-  header: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    padding: "14px 18px",
-    borderBottom: "1px solid rgba(255,255,255,0.06)",
-    background: "rgba(22,30,41,0.9)",
-    backdropFilter: "blur(12px)",
-    position: "sticky",
-    top: 0,
-    zIndex: 100,
-  },
-  backBtn: {
-    width: 36, height: 36, borderRadius: 10,
-    border: "1px solid rgba(255,255,255,0.08)",
-    background: "rgba(255,255,255,0.05)",
-    color: "#b3bece", fontSize: 16, cursor: "pointer",
-    fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center",
-    flexShrink: 0,
-  },
-  headerMid:   { flex: 1 },
-  headerTitle: { fontSize: 16, fontWeight: 900, color: "#f4f6f9" },
-  headerSub:   { fontSize: 11, color: "#6c7a8f", fontWeight: 600, marginTop: 1 },
-  walletPill: {
-    display: "flex", flexDirection: "column", alignItems: "flex-end",
-    background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)",
-    borderRadius: 12, padding: "6px 12px", flexShrink: 0,
-  },
-  walletPillLabel: { fontSize: 10, color: "#8b98ab", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px" },
-  walletPillVal:   { fontSize: 14, fontWeight: 900, color: "#22c55e" },
+  topBar: { display: "flex", alignItems: "center", gap: 12, marginBottom: 14 },
+  backBtn: { width: 38, height: 38, borderRadius: 12, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.05)", color: "#b3bece", fontSize: 17, cursor: "pointer", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 18, fontWeight: 800, color: "#f4f6f9" },
+  sub: { fontSize: 12, color: "#8b98ab", fontWeight: 600, marginTop: 1 },
 
-  main: { maxWidth: 480, margin: "0 auto", padding: "20px 16px 80px" },
+  balanceCard: { padding: "16px 18px", marginBottom: 18, borderRadius: 20, background: "linear-gradient(135deg, #ffcf5a, #ffb020)", color: "#2a1c00" },
+  balLabel: { fontSize: 12, fontWeight: 700, opacity: 0.8 },
+  balVal: { fontSize: 28, fontWeight: 800, lineHeight: 1.15, marginTop: 2, fontVariantNumeric: "tabular-nums" },
+  balAfter: { fontSize: 12.5, fontWeight: 700, marginTop: 6, opacity: 0.85 },
 
-  heroCard: {
-    display: "flex", alignItems: "center", gap: 16,
-    background: "linear-gradient(135deg, rgba(255,176,32,0.12), rgba(45,212,191,0.08))",
-    border: "1px solid rgba(255,176,32,0.2)",
-    borderRadius: 20, padding: "18px 20px", marginBottom: 18,
-  },
-  heroIcon:  { fontSize: 36, flexShrink: 0 },
-  heroText:  { flex: 1 },
-  heroTitle: { fontSize: 16, fontWeight: 900, color: "#f4f6f9", marginBottom: 4 },
-  heroSub:   { fontSize: 12, color: "#8b98ab", fontWeight: 600 },
+  label: { display: "block", fontSize: 12.5, color: "#b3bece", fontWeight: 700, marginBottom: 8 },
+  amountBox: { display: "flex", alignItems: "center", gap: 10, padding: "6px 16px", marginBottom: 12, borderRadius: 18, background: "#0b1017", border: "2px solid rgba(255,176,32,0.45)", transition: "border-color .15s" },
+  cur: { fontSize: 20, fontWeight: 800, color: "#ffb020" },
+  amountInput: { flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", color: "#fff", fontSize: 34, fontWeight: 800, padding: "10px 0", fontVariantNumeric: "tabular-nums" },
 
-  card: {
-    background: "rgba(22,30,41,0.9)",
-    backdropFilter: "blur(20px)",
-    borderRadius: 22,
-    border: "1px solid rgba(255,255,255,0.07)",
-    padding: "22px 18px",
-    marginBottom: 16,
-    boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
-  },
-  cardLabel: {
-    fontSize: 11, color: "#ffb020", fontWeight: 800,
-    textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14,
-  },
+  quickRow: { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6, marginBottom: 16 },
+  quickChip: { padding: "10px 0", borderRadius: 50, textAlign: "center", fontSize: 13, fontWeight: 800, cursor: "pointer", transition: "0.15s", fontFamily: "inherit" },
 
-  quickGrid: {
-    display: "grid", gridTemplateColumns: "repeat(3, 1fr)",
-    gap: 8, marginBottom: 16,
-  },
-  quickBtn: {
-    padding: "10px 6px", borderRadius: 12,
-    fontSize: 14, cursor: "pointer",
-    transition: "all 0.15s", fontFamily: "inherit",
-  },
+  receipt: { background: "#161e29", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "8px 16px", marginBottom: 14 },
+  row: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "7px 0" },
+  rowL: { fontSize: 13, color: "#8b98ab", fontWeight: 600 },
+  rowV: { fontSize: 14, fontWeight: 800, color: "#e5e7eb", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  rule: { height: 0, borderTop: "1px dashed rgba(255,255,255,0.14)", margin: "4px 0" },
+  total: { fontSize: 19, fontWeight: 800, color: "#4ade80", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  hint: { fontSize: 12.5, color: "#8b98ab", lineHeight: 1.55, margin: "0 0 16px" },
 
-  inputWrap: {
-    display: "flex", alignItems: "center",
-    background: "rgba(11,16,23,0.75)",
-    border: "1px solid rgba(255,255,255,0.1)",
-    borderRadius: 14, overflow: "hidden", marginBottom: 16,
-  },
-  inputPrefix: {
-    padding: "0 14px", fontSize: 14, fontWeight: 900,
-    color: "#ffb020", borderRight: "1px solid rgba(255,255,255,0.08)",
-    height: "100%", display: "flex", alignItems: "center",
-    background: "rgba(255,176,32,0.06)", whiteSpace: "nowrap",
-    lineHeight: "48px",
-  },
-  input: {
-    flex: 1, padding: "14px 14px", border: "none",
-    background: "transparent", color: "#f4f6f9",
-    fontSize: 18, fontWeight: 800, outline: "none",
-    fontFamily: "inherit",
-  },
+  errorBox: { background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", padding: "10px 14px", borderRadius: 12, fontSize: 13, fontWeight: 600, marginBottom: 14, lineHeight: 1.5 },
 
-  breakdown: {
-    background: "rgba(11,16,23,0.5)",
-    border: "1px solid rgba(255,255,255,0.06)",
-    borderRadius: 16, padding: "14px 16px", marginBottom: 18,
-  },
-  breakdownRow: {
-    display: "flex", justifyContent: "space-between",
-    alignItems: "center", padding: "5px 0",
-  },
-  breakdownLabel: { fontSize: 13, color: "#8b98ab", fontWeight: 600 },
-  breakdownVal:   { fontSize: 14, fontWeight: 800, color: "#e5e7eb" },
-  breakdownDivider: {
-    height: 1, background: "rgba(255,255,255,0.07)", margin: "8px 0",
-  },
-  breakdownNote: {
-    fontSize: 11, color: "#6c7a8f", fontWeight: 600,
-    marginTop: 10, textAlign: "center",
-  },
+  primaryBtn: { width: "100%", padding: 15, borderRadius: 50, border: "none", background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00", fontWeight: 800, fontSize: 15.5, marginBottom: 10, transition: "opacity .15s", fontFamily: "inherit" },
+  secure: { textAlign: "center", fontSize: 11.5, color: "#8b98ab", margin: "0 0 22px", lineHeight: 1.5 },
 
-  errorBox: {
-    background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)",
-    color: "#f87171", padding: "12px 14px", borderRadius: 12,
-    fontSize: 13, fontWeight: 700, marginBottom: 14,
-  },
-
-  payBtn: {
-    width: "100%", padding: "15px", borderRadius: 16, border: "none",
-    background: "linear-gradient(135deg, #22c55e, #16a34a)",
-    color: "white", fontWeight: 900, fontSize: 15,
-    boxShadow: "0 6px 24px rgba(34,197,94,0.3)",
-    marginBottom: 10, fontFamily: "inherit", transition: "opacity 0.2s",
-  },
-  secureNote: {
-    textAlign: "center", fontSize: 11, color: "#6c7a8f",
-    margin: 0, fontWeight: 600,
-  },
-
-  stepsCard: {
-    background: "rgba(22,30,41,0.6)",
-    border: "1px solid rgba(255,255,255,0.05)",
-    borderRadius: 18, padding: "18px 16px",
-  },
-  stepsTitle: {
-    fontSize: 12, color: "#6c7a8f", fontWeight: 800,
-    textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14,
-  },
-  stepRow: {
-    display: "flex", alignItems: "flex-start", gap: 12,
-    padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.04)",
-  },
-  stepIcon: { fontSize: 16, flexShrink: 0, marginTop: 1 },
-  stepText: { fontSize: 13, color: "#8b98ab", fontWeight: 600, lineHeight: 1.5 },
+  steps: { background: "#161e29", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 16, padding: "6px 16px" },
+  stepRow: { display: "flex", alignItems: "center", gap: 12, padding: "10px 0" },
+  stepNum: { width: 22, height: 22, borderRadius: "50%", background: "rgba(255,176,32,0.16)", color: "#ffb020", fontSize: 12, fontWeight: 800, display: "grid", placeItems: "center", flexShrink: 0 },
+  stepText: { fontSize: 13, color: "#b3bece", fontWeight: 600, lineHeight: 1.45 },
 };
