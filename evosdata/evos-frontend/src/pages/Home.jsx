@@ -26,18 +26,21 @@ const PROMOS = {
   evosgpt: {
     key: "evosgpt",
     title: "EVOSGPT is free to start",
-    body: "Ask for CVs, school work, business plans or code. Upgrade to Pro or Core only when you need more.",
+    body: "CVs, school work, business plans or code.",
     cta: "Open EVOSGPT",
     href: GPT_HREF,
   },
   website: {
     key: "website",
-    title: "Need a website or a WhatsApp bot? We build it",
-    body: "Websites from GH₵400. Pay online, or talk to us first and we will scope it with you.",
-    cta: "See website options",
+    title: "Need a website or WhatsApp bot?",
+    body: "Websites from GH₵400. Pay online or talk to us first.",
+    cta: "See options",
     href: SITE_HREF,
   },
 };
+
+const PROMO_KEY = "evosPromoSeenAt";
+const PROMO_QUIET_MS = 24 * 3600 * 1000; // shown at most once a day
 
 export default function Home({ setPage }) {
   const [modal, setModal] = useState(null); // "support" | "about" | "privacy"
@@ -45,19 +48,19 @@ export default function Home({ setPage }) {
   const [promo, setPromo] = useState(null);
   const [promoVisible, setPromoVisible] = useState(false);
 
-  // One cross-promo per session, shown after 2s.
+  // Shown once, 10s after the page opens, then not again for a day (even after logging in again).
   useEffect(() => {
-    let dismissed = false;
-    try { dismissed = !!sessionStorage.getItem("evosPromoDismissed"); } catch { /* ignore */ }
-    if (dismissed) return;
+    let seenAt = 0;
+    try { seenAt = Number(localStorage.getItem(PROMO_KEY) || 0); } catch { /* ignore */ }
+    if (Date.now() - seenAt < PROMO_QUIET_MS) return;
     setPromo(Math.random() < 0.5 ? PROMOS.evosgpt : PROMOS.website);
-    const t = setTimeout(() => setPromoVisible(true), 2000);
+    const t = setTimeout(() => setPromoVisible(true), 10000);
     return () => clearTimeout(t);
   }, []);
 
   const dismissPromo = () => {
     setPromoVisible(false);
-    try { sessionStorage.setItem("evosPromoDismissed", "1"); } catch { /* ignore */ }
+    try { localStorage.setItem(PROMO_KEY, String(Date.now())); } catch { /* ignore */ }
   };
 
   const pickNetwork = (n) => {
@@ -82,10 +85,7 @@ export default function Home({ setPage }) {
           <button className="hm-x" onClick={dismissPromo} aria-label="Close">✕</button>
           <b>{promo.title}</b>
           <p>{promo.body}</p>
-          <div className="hm-promo-row">
-            <a className="hm-btn gold" href={promo.href} target="_blank" rel="noreferrer" onClick={dismissPromo}>{promo.cta}</a>
-            <button className="hm-btn ghost" onClick={dismissPromo}>Not now</button>
-          </div>
+          <a className="hm-btn gold" href={promo.href} target="_blank" rel="noreferrer" onClick={dismissPromo}>{promo.cta}</a>
         </aside>
       )}
 
@@ -243,14 +243,13 @@ const CSS = `
 .hm-btn.ghost { background: transparent; color: var(--text); border-color: var(--line-strong); }
 .hm-btn.wide { width: 100%; margin-top: 12px; }
 
-.hm-promo { position: fixed; right: 16px; bottom: calc(92px + var(--safe-b)); z-index: 9000; width: min(320px, calc(100vw - 32px));
+.hm-promo { position: fixed; right: 16px; bottom: calc(92px + var(--safe-b)); z-index: 9000; width: min(260px, calc(100vw - 32px));
   padding: 16px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px rgba(0,0,0,.45);
   opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .25s, transform .25s; }
 .hm-promo.on { opacity: 1; transform: none; pointer-events: auto; }
-.hm-promo b { display: block; font-family: var(--font-display); font-size: 15px; padding-right: 24px; }
-.hm-promo p { margin: 6px 0 12px; font-size: 13px; line-height: 1.5; }
-.hm-promo-row { display: flex; gap: 8px; }
-.hm-promo-row .hm-btn { flex: 1; padding: 0 10px; }
+.hm-promo b { display: block; font-family: var(--font-display); font-size: 14px; padding-right: 26px; }
+.hm-promo p { margin: 4px 0 10px; font-size: 12.5px; line-height: 1.45; }
+.hm-promo .hm-btn { width: 100%; min-height: 38px; font-size: 13px; }
 .hm-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--faint); }
 
 .hm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 9990; }
