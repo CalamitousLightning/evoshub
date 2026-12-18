@@ -39,7 +39,7 @@ const when = (iso) => {
     } catch { return ""; }
 };
 
-export default function AgentDashboard({ user, setPage }) {
+export default function AgentDashboard({ user, setPage, onCustomerView }) {
     const [loading, setLoading]             = useState(true);
     const [error, setError]                 = useState("");
     const [reloadTick, setReloadTick]       = useState(0);
@@ -135,7 +135,7 @@ export default function AgentDashboard({ user, setPage }) {
                     <button className="ad-ghost" onClick={() => setReloadTick((t) => t + 1)} disabled={loading}>
                         {loading ? "Loading" : "Refresh"}
                     </button>
-                    <button className="ad-ghost" onClick={() => setPage("dashboard")}>My account</button>
+                    <button className="ad-ghost" onClick={() => (onCustomerView ? onCustomerView() : setPage("dashboard"))}>Customer view</button>
                     <button className="ad-ghost ad-danger" onClick={logout}>Sign out</button>
                 </div>
             </header>

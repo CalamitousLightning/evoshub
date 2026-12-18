@@ -160,6 +160,8 @@ export default function App() {
     };
 
     const isAgentActive = user?.role === "agent" && user?.agent_status === "approved";
+    const [customerView, setCustomerView] = useState(false);
+    const openCustomerView = () => { setCustomerView(true); setMenuOpen(false); setPage("dashboard"); window.history.pushState({}, "", withBase("/dashboard")); };
     const isAdmin       = user?.role === "admin";
 
     // Customers on a public agent store link (/store/{agentId}) should never
@@ -227,6 +229,9 @@ export default function App() {
     // =========================
     const navigate = (target) => {
         setMenuOpen(false);
+        // Approved agents land on the agent dashboard; the customer view is opt-in (openCustomerView).
+        if (target === "dashboard" && isAgentActive && !customerView) target = "agent-dashboard";
+        if (target !== "dashboard") setCustomerView(false);
         setPage(target);
 
         const routes = {
@@ -291,9 +296,11 @@ export default function App() {
             case "register":
                 return <Register setPage={navigate} theme={theme} />;
             case "dashboard":
+                // Also covers opening /dashboard directly or reloading it as an agent.
+                if (isAgentActive && !customerView) return <AgentDashboard user={user} setPage={navigate} theme={theme} onCustomerView={openCustomerView} />;
                 return <Dashboard user={user} setPage={navigate} theme={theme} />;
             case "agent-dashboard":
-                return <AgentDashboard user={user} setPage={navigate} theme={theme} />;
+                return <AgentDashboard user={user} setPage={navigate} theme={theme} onCustomerView={openCustomerView} />;
             case "agent-store-settings":
                 return <AgentStoreSettings user={user} setPage={navigate} />;
             case "agent-pricing":
