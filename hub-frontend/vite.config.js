@@ -52,6 +52,7 @@ export default defineConfig({
         adminUpdates:      'src/pages/admin-updates.html',
         adminDefenseCore:  'src/pages/admin-defensecore.html',
         updates:           'src/pages/updates.html',
+        founder:           'src/pages/founder.html',
         comingSoon:        'src/pages/coming-soon.html',
         notFound:          'src/pages/404.html',
         xera:               'src/pages/xera/index.html',
