@@ -50,6 +50,7 @@ export default defineConfig({
         xeraTransfer:      'src/pages/xera-transfer.html',
         adminXeraKyc:      'src/pages/admin-xera-kyc.html',
         adminUpdates:      'src/pages/admin-updates.html',
+        adminDefenseCore:  'src/pages/admin-defensecore.html',
         updates:           'src/pages/updates.html',
         comingSoon:        'src/pages/coming-soon.html',
         notFound:          'src/pages/404.html',
