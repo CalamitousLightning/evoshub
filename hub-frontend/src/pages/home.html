@@ -372,6 +372,37 @@
   </script>
 </head>
 <body>
+<!-- Visitors arriving from outside the site (Google, shared links) are offered the app version, with a 5-second countdown they can cancel. -->
+<div id="appRedirect" role="status" aria-live="polite" hidden style="position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:18px;background:#0e1220;color:#edf1f8;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px -10px rgba(0,0,0,.7);font:500 14px/1.4 Inter,system-ui,sans-serif">
+  <div style="margin-bottom:10px">Redirecting to the app version in <b id="appRedirectN">5</b>s</div>
+  <div style="display:flex;gap:8px">
+    <button type="button" id="appRedirectGo" style="flex:1;padding:10px 14px;border:0;border-radius:999px;background:#4c7eff;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Proceed</button>
+    <button type="button" id="appRedirectNo" style="flex:1;padding:10px 14px;border-radius:999px;background:none;color:#edf1f8;border:1px solid rgba(255,255,255,.22);font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Cancel</button>
+  </div>
+</div>
+<script>
+  (function () {
+    try {
+      var ref = document.referrer, same = ref && new URL(ref).origin === location.origin
+      if (same || /[?&]site=1\b/.test(location.search) || sessionStorage.getItem('appRedirectOff')) return
+      if (/bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)) return
+    } catch (e) { return }
+    var box = document.getElementById('appRedirect'), n = 5, t
+    var go = function () { location.replace('/appevoxera') }
+    box.hidden = false
+    document.getElementById('appRedirectGo').onclick = go
+    document.getElementById('appRedirectNo').onclick = function () {
+      clearInterval(t); box.hidden = true
+      try { sessionStorage.setItem('appRedirectOff', '1') } catch (e) {}
+    }
+    t = setInterval(function () {
+      n -= 1
+      if (n <= 0) { clearInterval(t); go(); return }
+      document.getElementById('appRedirectN').textContent = n
+    }, 1000)
+  })()
+</script>
+
 
 <!-- ══ NAV ══ -->
 <nav>
