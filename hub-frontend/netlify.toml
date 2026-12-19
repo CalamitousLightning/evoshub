@@ -164,10 +164,17 @@
   from = "/evosgpt/*"
   to = "/evosgpt/index.html"
   status = 200
+# The Ecosystem lives on the app home now; old links keep working.
 [[redirects]]
   from = "/ecosystem"
-  to = "/ecosystem.html"
-  status = 200
+  to = "/appevoxera#ecosystem"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/ecosystem.html"
+  to = "/appevoxera#ecosystem"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/integrated"
