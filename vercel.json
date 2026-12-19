@@ -1,5 +1,7 @@
 {
   "redirects": [
+    { "source": "/ecosystem", "destination": "/appevoxera#ecosystem", "permanent": true },
+    { "source": "/ecosystem.html", "destination": "/appevoxera#ecosystem", "permanent": true },
     { "source": "/store/:path*", "destination": "/evosdata/store/:path*", "permanent": true }
   ],
   "rewrites": [
@@ -26,7 +28,6 @@
     { "source": "/xera/roadmap", "destination": "/xera/roadmap.html" },
     { "source": "/xera/faq", "destination": "/xera/faq.html" },
     { "source": "/xera/disclosure", "destination": "/xera/disclosure.html" },
-    { "source": "/ecosystem", "destination": "/ecosystem.html" },
     { "source": "/evosdata", "destination": "/evosdata/index.html" },
     { "source": "/evosdata/", "destination": "/evosdata/index.html" },
     { "source": "/evosdata/:path((?!assets/|icons/|images/)[^.]*)", "destination": "/evosdata/index.html" },

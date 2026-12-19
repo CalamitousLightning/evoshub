@@ -30,7 +30,7 @@ function wireTiles(root) {
 const grid = $('appGrid')
 wireTiles(grid)
 fetchPublicJson('/api/xera/ecosystem').then((d) => {
-  const isDuplicate = makeEcosystemDeduper(grid, '.ah-app-name')
+  const isDuplicate = makeEcosystemDeduper($('ecoScope'), '.ah-app-name')
   ;(d.links || []).forEach((l) => {
     const dest = resolveEcosystemLink(l.url)
     if (isDuplicate(l, dest)) return   // already has a built-in tile (e.g. EVOS GPT)
@@ -49,6 +49,26 @@ fetchPublicJson('/api/xera/ecosystem').then((d) => {
   })
   wireTiles(grid)
 }).catch(() => { /* curated icons are optional */ })
+
+// ---- folders (Business & tools, Fun) ----
+grid.querySelectorAll('.ah-fold img').forEach((im) => { const gone = () => im.remove(); im.addEventListener('error', gone, { once: true }); if (im.complete && !im.naturalWidth) gone() })
+const sheet = $('folderSheet')
+let lastFolder = null
+function openFolder(btn) {
+  const tpl = $('folder-' + btn.dataset.folder)
+  if (!tpl) return
+  lastFolder = btn
+  $('folderTitle').textContent = btn.querySelector('.ah-app-name').textContent
+  const body = $('folderBody')
+  body.replaceChildren(tpl.content.cloneNode(true))
+  wireTiles(body)
+  sheet.hidden = false
+  body.querySelector('a:not([aria-disabled])')?.focus()
+}
+function closeFolder() { if (sheet.hidden) return; sheet.hidden = true; lastFolder?.focus() }
+grid.addEventListener('click', (e) => { const b = e.target.closest('[data-folder]'); if (b) openFolder(b) })
+sheet.addEventListener('click', (e) => { if (e.target.closest('[data-close]') || e.target.closest('a[href]')) closeFolder() })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFolder() })
 
 // ---- greeting ----
 const user = getUser()

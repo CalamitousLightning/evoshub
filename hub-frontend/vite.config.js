@@ -62,7 +62,6 @@ export default defineConfig({
         xeraRoadmap:        'src/pages/xera/roadmap.html',
         xeraFaq:            'src/pages/xera/faq.html',
         xeraDisclosure:     'src/pages/xera/disclosure.html',
-        ecosystem:          'src/pages/ecosystem.html',
         hubHome:            'src/pages/hub/index.html',
         hubSettings:        'src/pages/hub/settings.html',
         integrated:         'src/pages/integrated.html',
