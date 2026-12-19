@@ -400,36 +400,37 @@ export default function Shop({ setPage } = {}) {
     <div style={styles.container}>
       <style>{`@keyframes evos-spin { to { transform: rotate(360deg); } }
 .sh-head { margin: 0 0 16px; }
-.sh-head h2 { margin: 0; font-size: 26px; }
-.sh-head p { margin: 6px 0 0; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--faint); }
-.sh-head i { font-style: normal; }
-.sh-head .on { color: var(--lime); font-weight: 700; }
+.sh-head h2 { margin: 0; font-size: 24px; color: #f4f6f9; }
+.sh-head p { margin: 4px 0 10px; font-size: 13px; color: #8b98ab; font-weight: 600; }
+.sh-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sh-bar i { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); }
+.sh-bar i.on { background: linear-gradient(90deg,#ffcf5a,#ffb020); }
 .sh-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sh-tab { position: relative; min-height: 84px; padding: 10px 6px; border: 2px solid transparent; border-radius: 16px; background: var(--tile); color: var(--ink); font: 800 15px var(--font-display); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: transform .12s, box-shadow .12s; }
-.sh-tab .mk { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--tile); font: 900 12px var(--font-display); text-transform: lowercase; letter-spacing: -.02em; }
+.sh-tab .mk { width: 62px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #fff; color: var(--tile); font: 900 12px var(--font-display); text-transform: lowercase; letter-spacing: -.02em; }
 .sh-tab .mk { position: relative; overflow: hidden; }
-.sh-tab .mk img, .sh-row .top i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.sh-tab .mk img, .sh-row .top i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 3px; box-sizing: border-box; }
 .sh-tab .mk b { font: inherit; }
 .sh-row .top i { position: relative; overflow: hidden; }
 .sh-tab[data-n="MTN"] .mk { color: #16130a; text-transform: uppercase; font-size: 10px; }
 .sh-tab small { font-size: 10px; font-weight: 700; color: var(--ink); opacity: .85; }
 .sh-tab.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35), 0 8px 22px -8px var(--tile); }
-.sh-tab.on::after { content: "✓"; position: absolute; right: 6px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.92); color: #111; font-size: 12px; line-height: 20px; }
+.sh-tab.on::after { content: ""; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.18); }
 .sh-tab:active:not(:disabled) { transform: scale(.97); }
 .sh-tab:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.6); }
 .sh-hint { margin: 22px 0; text-align: center; font-size: 14px; color: var(--faint); }
-.sh-sub { margin: 18px 0 0; font: 800 17px var(--font-display); }
-.sh-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
-.sh-row { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 0; border-radius: 18px; background: var(--tile); color: var(--ink); font-family: inherit; cursor: pointer; text-align: left; transition: transform .12s, filter .12s; }
+.sh-sub { margin: 20px 0 0; font: 800 16px var(--font-display); color: #f4f6f9; }
+.sh-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.sh-row { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 0; border-radius: 20px; background: var(--tile); color: var(--ink); font-family: inherit; cursor: pointer; text-align: left; transition: transform .12s, filter .12s; }
 .sh-row:hover:not(:disabled) { filter: brightness(1.06); }
 .sh-row:active:not(:disabled) { transform: scale(.97); }
 .sh-row:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.7); }
 .sh-row .top { display: flex; align-items: center; gap: 8px; font: 700 14px var(--font-display); opacity: .92; }
-.sh-row .top i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--tile); font: 900 9px var(--font-display); font-style: normal; text-transform: lowercase; }
+.sh-row .top i { width: 38px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--tile); font: 900 9px var(--font-display); font-style: normal; text-transform: lowercase; }
 .sh-size { font: 900 clamp(22px, 6.5vw, 28px) var(--font-display); margin-top: 6px; }
-.sh-price { font-weight: 800; font-size: 16px; }
+.sh-price { font-weight: 800; font-size: 13.5px; padding: 4px 11px; border-radius: 50px; background: rgba(0,0,0,.16); margin-top: 4px; }
 .sh-out { font-size: 12px; font-weight: 800; }
-.sh-note { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--faint); }
+.sh-note { margin-top: 14px; text-align: center; font-size: 12px; color: #8b98ab; }
 .sh-tab:focus-visible, .sh-row:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 `}</style>
 
@@ -437,25 +438,26 @@ export default function Shop({ setPage } = {}) {
       <div className="sh-head">
         <h2>Buy data</h2>
         <p>
-          <span className={step < 3 ? "on" : ""}>{selectedNetwork?.label || "Network"}</span>
-          <i>›</i>
-          <span className={step === 3 ? "on" : ""}>{step === 3 ? bundle : "Bundle"}</span>
-          <i>›</i>
+          <span>{selectedNetwork?.label || "Network"}</span>
+          <i> › </i>
+          <span>{step === 3 ? bundle : "Bundle"}</span>
+          <i> › </i>
           <span>Pay</span>
         </p>
+        <div className="sh-bar" aria-hidden="true"><i className="on" /><i className={step >= 2 && network ? "on" : ""} /><i className={step === 3 ? "on" : ""} /></div>
       </div>
 
       {/* PENDING ORDER NOTICE */}
       {pendingMsg && (
         <div style={styles.pendingNotice}>
-          ⏳ {pendingMsg}
+          {pendingMsg}
         </div>
       )}
 
       {/* ERROR */}
       {error && (
         <div style={styles.error}>
-          ⚠️ {error}
+          {error}
         </div>
       )}
 
@@ -516,7 +518,7 @@ export default function Shop({ setPage } = {}) {
               })}
             </div>
 
-            <p className="sh-note">🔒 Paid through Paystack. Delivered automatically.</p>
+            <p className="sh-note">Paid through Paystack. Delivered automatically.</p>
           </div>
         )}
 
@@ -547,7 +549,7 @@ export default function Shop({ setPage } = {}) {
               <div style={{ position: "sticky", top: 8, zIndex: 5, margin: "0 0 12px", padding: "9px 11px", borderRadius: 12,
                             border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700 }}>
-                  <span>🪙 XERA discount</span>
+                  <span>XERA discount</span>
                   <span style={{ marginLeft: "auto", color: "#b3bece" }}>{xeraState === "loading" ? "Checking…" : "Not checked"}</span>
                 </div>
                 <div style={{ fontSize: 11, opacity: 0.72, marginTop: 2, lineHeight: 1.45 }}>
@@ -574,7 +576,7 @@ export default function Shop({ setPage } = {}) {
                               border: `1px solid ${on ? "rgba(34,197,94,0.4)" : "rgba(255,255,255,0.14)"}`,
                               background: on ? "rgba(34,197,94,0.10)" : "rgba(255,255,255,0.05)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700 }}>
-                    <span>🪙 XERA discount</span>
+                    <span>XERA discount</span>
                     <span style={{ marginLeft: "auto", color: on ? "#22c55e" : "#b3bece" }}>
                       {on ? (xeraMode === "once" ? "ON · this order" : "ON") : "OFF"}
                     </span>
@@ -615,7 +617,7 @@ export default function Shop({ setPage } = {}) {
               <div style={styles.summaryRow}>
                 <span style={styles.summaryLabel}>Network</span>
                 <span style={{ ...styles.summaryVal, color: selectedNetwork?.color, fontWeight: 800 }}>
-                  {selectedNetwork?.emoji} {selectedNetwork?.label}
+                  {selectedNetwork?.label}
                 </span>
               </div>
               <div style={styles.summaryRow}>
@@ -636,14 +638,14 @@ export default function Shop({ setPage } = {}) {
             </div>
 
             {xeraQuote && !xeraQuote.eligible && xeraQuote.message && !["disabled", "no_discount", "insufficient_xera", "unavailable"].includes(xeraQuote.reason) && (
-              <p style={{ fontSize: 12, opacity: 0.65, margin: "0 0 14px" }}>🪙 {xeraQuote.message}</p>
+              <p style={{ fontSize: 12, opacity: 0.65, margin: "0 0 14px" }}>{xeraQuote.message}</p>
             )}
 
             {!wallet && walletErr && (
-              <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 14px" }}>👛 {walletErr}</p>
+              <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 14px" }}>{walletErr}</p>
             )}
 
-            <label style={styles.inputLabel}>📱 Recipient Phone Number</label>
+            <label style={styles.inputLabel}>Recipient phone number</label>
             <input
               style={{
                 ...styles.input,
@@ -665,22 +667,22 @@ export default function Shop({ setPage } = {}) {
               }}
             />
             {phone.length > 0 && !validPhone(phone) && (
-              <p style={styles.phoneHint}>⚠️ Enter a Ghana number (EVOS Data is Ghana only), e.g. 0551234567</p>
+              <p style={styles.phoneHint}>Enter a Ghana number (EVOS Data is Ghana only), e.g. 0551234567</p>
             )}
             {phone.length > 0 && validPhone(phone) && (
-              <p style={styles.phoneHintGood}>✅ Looks good!</p>
+              <p style={styles.phoneHintGood}>Looks good</p>
             )}
             {checkingBlocking && (
-              <p style={styles.verifyChecking}>🔎 Checking number...</p>
+              <p style={styles.verifyChecking}>Checking number...</p>
             )}
             {!checkingBlocking && verifyInfo?.checked && verifyInfo?.recommendation === "activate_first" && (
-              <p style={styles.verifyWarning}>⚠️ {verifyInfo.message}</p>
+              <p style={styles.verifyWarning}>{verifyInfo.message}</p>
             )}
             {!checkingBlocking && verifyInfo?.checked && verifyInfo?.recommendation === "sell_any" && (
-              <p style={styles.phoneHintGood}>✅ Number is active on MTN's network</p>
+              <p style={styles.phoneHintGood}>Number is active on MTN's network</p>
             )}
 
-            <label style={styles.inputLabel}>📧 Email (for receipt)</label>
+            <label style={styles.inputLabel}>Email (for your receipt)</label>
             <input
               style={styles.input}
               type="email"
@@ -705,7 +707,7 @@ export default function Shop({ setPage } = {}) {
 
             {checkingBlocking ? (
               <button disabled style={{ ...styles.buyBtn, opacity: 0.4, cursor: "not-allowed" }}>
-                🔎 Verifying number...
+                Verifying number...
               </button>
             ) : showVerifyResult ? (
               <button disabled style={{ ...styles.buyBtn, opacity: 0.4, cursor: "not-allowed" }}>
@@ -718,14 +720,14 @@ export default function Shop({ setPage } = {}) {
                 style={{ ...styles.buyBtn, opacity: loading ? 0.6 : 1 }}
               >
                 {loading
-                  ? pendingMsg ? "⏳ Redirecting to payment..." : "⏳ Processing..."
+                  ? pendingMsg ? "Redirecting to payment..." : "Processing..."
                   : wallet
                     ? `Pay · from GH₵ ${walletAmount.toFixed(2)}`
-                    : priceReady ? `💳 Pay GH₵ ${payAmount.toFixed(2)} via Paystack` : "Checking price…"}
+                    : priceReady ? `Pay GH₵ ${payAmount.toFixed(2)} via Paystack` : "Checking price…"}
               </button>
             )}
 
-            <p style={styles.secureNote}>{wallet ? "🔒 Choose wallet or Paystack on the next step" : "🔒 Secured & encrypted via Paystack"}</p>
+            <p style={styles.secureNote}>{wallet ? "Choose wallet or Paystack on the next step" : "Secured and encrypted by Paystack"}</p>
           </div>
         )}
       </div>
@@ -928,14 +930,12 @@ const styles = {
 
   wrapper: { maxWidth: 480, margin: "0 auto" },
   box: {
-    background: "rgba(22,30,41,0.9)", backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)", padding: "24px 20px",
+    background: "#161e29", padding: "20px 18px",
     borderRadius: 22, border: "1px solid rgba(255,255,255,0.07)",
-    boxShadow: "0 25px 60px rgba(0,0,0,0.4)",
   },
   stepLabel: {
-    fontSize: 12, color: "#ffb020", fontWeight: 700,
-    textTransform: "uppercase", letterSpacing: "0.8px", margin: "0 0 18px",
+    fontSize: 17, color: "#f4f6f9", fontWeight: 800,
+    margin: "0 0 16px",
   },
 
   networkGrid: { display: "flex", flexDirection: "column", gap: 12, marginBottom: 20 },
@@ -958,8 +958,8 @@ const styles = {
 
   backBtn: {
     background: "none", border: "none", color: "#ffb020",
-    fontSize: 14, fontWeight: 700, cursor: "pointer",
-    padding: 0, marginBottom: 14, display: "block",
+    fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+    padding: 0, marginBottom: 12, display: "block",
   },
   networkPill: {
     display: "inline-block", padding: "6px 16px", borderRadius: 50,
@@ -977,8 +977,8 @@ const styles = {
   bundleTap: { fontSize: 11, color: "#ffb020", opacity: 0.6 },
 
   summaryCard: {
-    background: "rgba(11,16,23,0.7)", border: "1px solid rgba(255,255,255,0.06)",
-    borderRadius: 16, padding: "6px 16px", marginBottom: 22,
+    background: "#0b1017", border: "1px solid rgba(255,255,255,0.06)",
+    borderRadius: 16, padding: "4px 16px", marginBottom: 20,
   },
   summaryRow: {
     display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -989,9 +989,9 @@ const styles = {
 
   inputLabel: { display: "block", fontSize: 12, color: "#8b98ab", fontWeight: 700, marginBottom: 6 },
   input: {
-    width: "100%", padding: "13px 14px", marginBottom: 6, borderRadius: 12,
-    border: "1.5px solid", background: "rgba(11,16,23,0.75)",
-    color: "#fff", outline: "none", fontSize: 14, boxSizing: "border-box",
+    width: "100%", padding: "14px 16px", marginBottom: 6, borderRadius: 14,
+    border: "1.5px solid rgba(255,255,255,0.08)", background: "#0b1017",
+    color: "#fff", outline: "none", fontSize: 15, boxSizing: "border-box",
     transition: "border-color 0.2s",
   },
   phoneHint: { fontSize: 12, color: "#f87171", margin: "0 0 14px", paddingLeft: 2 },
@@ -1006,10 +1006,9 @@ const styles = {
   },
   checkText: { fontSize: 13, color: "#b3bece", lineHeight: 1.55 },
   buyBtn: {
-    width: "100%", padding: "15px", borderRadius: 14, border: "none",
-    background: "linear-gradient(135deg, #22c55e, #16a34a)", color: "white",
-    fontWeight: 900, fontSize: 15, cursor: "pointer", marginBottom: 12,
-    boxShadow: "0 4px 20px rgba(34,197,94,0.3)",
+    width: "100%", padding: "15px", borderRadius: 50, border: "none",
+    background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00",
+    fontWeight: 800, fontSize: 15.5, cursor: "pointer", marginBottom: 12,
   },
   secureNote: { textAlign: "center", fontSize: 12, color: "#6c7a8f", margin: 0 },
 
@@ -1034,13 +1033,13 @@ const styles = {
     display: "flex", flexDirection: "column", gap: 8, marginTop: 18,
   },
   verifyPopupProceedBtn: {
-    background: "linear-gradient(135deg, #ffb020, #f59300)", color: "#fff",
-    border: "none", borderRadius: 12, padding: "12px 16px",
+    background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00",
+    border: "none", borderRadius: 50, padding: "12px 16px",
     fontSize: 14, fontWeight: 800, cursor: "pointer",
   },
   verifyPopupCancelBtn: {
     background: "transparent", color: "#b3bece",
-    border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.12)", borderRadius: 50,
     padding: "10px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer",
   },
 
