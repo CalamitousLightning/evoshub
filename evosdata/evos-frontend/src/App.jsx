@@ -164,6 +164,16 @@ export default function App() {
     const openCustomerView = () => { setCustomerView(true); setMenuOpen(false); setPage("dashboard"); window.history.pushState({}, "", withBase("/dashboard")); };
     const isAdmin       = user?.role === "admin";
 
+    // Signed-in people who open the site at "/" land on their dashboard first (agents on the agent one).
+    // Home stays one tap away, and guests still see Home.
+    const landedRef = useRef(false);
+    useEffect(() => {
+        if (landedRef.current || !user) return;
+        landedRef.current = true;
+        if (stripBase(window.location.pathname) === "/") navigate("dashboard");
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user]);
+
     // Customers on a public agent store link (/store/{agentId}) should never
     // get bounced to the homepage or full site nav — that's how they end up
     // leaving mid-checkout and losing their place. See logoWrap and the
