@@ -18,6 +18,7 @@ export default function Register({ setPage }) {
   const [success, setSuccess] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showRef, setShowRef] = useState(false);
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -64,97 +65,99 @@ export default function Register({ setPage }) {
   };
 
   const fields = [
-    { key: "username", placeholder: "Username", type: "text", icon: "👤" },
-    { key: "fullName", placeholder: "Full Name", type: "text", icon: "🪪" },
-    { key: "email", placeholder: "Email address", type: "email", icon: "✉️" },
-    { key: "phone", placeholder: "Phone (e.g. 0551234567)", type: "tel", icon: "📱" },
+    { key: "username", label: "Username", placeholder: "At least 3 characters", type: "text", auto: "username" },
+    { key: "fullName", label: "Full name", placeholder: "As you want it shown", type: "text", auto: "name" },
+    { key: "email", label: "Email address", placeholder: "you@example.com", type: "email", auto: "email" },
+    { key: "phone", label: "Phone number", placeholder: "e.g. 0551234567", type: "tel", auto: "tel" },
   ];
+
+  const mismatch = form.confirmPassword && form.password !== form.confirmPassword;
+  const matches = form.confirmPassword && form.password === form.confirmPassword;
+
+  const Eye = ({ on }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {on ? (
+        <>
+          <path d="M3 3l18 18" /><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2.1-2.7 3.3" /><path d="M6.2 7.7C4.2 9 2.9 10.9 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-1" /><path d="M9.9 10a3 3 0 0 0 4.1 4.1" />
+        </>
+      ) : (
+        <>
+          <path d="M2.5 12C3.5 10.2 7 6 12 6s8.5 4.2 9.5 6c-1 1.8-4.5 6-9.5 6s-8.5-4.2-9.5-6z" /><circle cx="12" cy="12" r="3" />
+        </>
+      )}
+    </svg>
+  );
+
+  const submit = (e) => { e.preventDefault(); handleRegister(); };
 
   return (
     <div style={s.page}>
-      <div style={s.card}>
+      <form style={s.card} onSubmit={submit} noValidate>
+        <h2 style={s.title}>Create your account</h2>
+        <p style={s.sub}>Buy data, track orders and use your wallet. It takes a minute.</p>
 
-        {/* Brand */}
-        <div style={s.brand}>
-          <div style={s.brandDot} />
-          <span style={s.brandName}>EVOS</span>
-        </div>
-
-        <h2 style={s.title}>Create Account</h2>
-        <p style={s.sub}>Join EVOS Data Services</p>
-
-        {/* Regular fields */}
-        {fields.map(({ key, placeholder, type, icon }) => (
+        {fields.map(({ key, label, placeholder, type, auto }) => (
           <div key={key} style={s.field}>
-            <label style={s.label}>{placeholder}</label>
-            <div style={s.iconWrap}>
-              <span style={s.icon}>{icon}</span>
-              <input
-                style={s.input}
-                type={type}
-                placeholder={placeholder}
-                value={form[key]}
-                onChange={(e) => handleChange(key, e.target.value)}
-              />
-            </div>
+            <label style={s.label} htmlFor={`reg-${key}`}>{label}</label>
+            <input
+              id={`reg-${key}`}
+              style={s.input}
+              type={type}
+              autoComplete={auto}
+              placeholder={placeholder}
+              value={form[key]}
+              onChange={(e) => handleChange(key, e.target.value)}
+            />
           </div>
         ))}
 
-        {/* Password */}
         <div style={s.field}>
-          <label style={s.label}>Password</label>
+          <label style={s.label} htmlFor="reg-pass">Password</label>
           <div style={s.passWrap}>
-            <span style={s.icon}>🔒</span>
             <input
-              style={s.input}
+              id="reg-pass"
+              style={{ ...s.input, paddingRight: 48 }}
               type={showPass ? "text" : "password"}
-              placeholder="Min 6 characters"
+              autoComplete="new-password"
+              placeholder="At least 6 characters"
               value={form.password}
               onChange={(e) => handleChange("password", e.target.value)}
             />
-            <button style={s.eyeBtn} onClick={() => setShowPass(!showPass)} tabIndex={-1}>
-              {showPass ? "🙈" : "👁"}
+            <button type="button" style={s.eyeBtn} onClick={() => setShowPass(!showPass)} aria-label={showPass ? "Hide password" : "Show password"}>
+              <Eye on={showPass} />
             </button>
           </div>
         </div>
 
-        {/* Confirm Password */}
         <div style={s.field}>
-          <label style={s.label}>Confirm Password</label>
+          <label style={s.label} htmlFor="reg-pass2">Confirm password</label>
           <div style={s.passWrap}>
-            <span style={s.icon}>🔒</span>
             <input
+              id="reg-pass2"
               style={{
                 ...s.input,
-                borderColor: form.confirmPassword && form.password !== form.confirmPassword
-                  ? "rgba(239,68,68,0.5)"
-                  : form.confirmPassword && form.password === form.confirmPassword
-                  ? "rgba(34,197,94,0.5)"
-                  : "rgba(255,255,255,0.08)",
+                paddingRight: 48,
+                borderColor: mismatch ? "rgba(239,68,68,0.6)" : matches ? "rgba(34,197,94,0.6)" : "rgba(255,255,255,0.08)",
               }}
               type={showConfirm ? "text" : "password"}
-              placeholder="Re-enter password"
+              autoComplete="new-password"
+              placeholder="Type it again"
               value={form.confirmPassword}
               onChange={(e) => handleChange("confirmPassword", e.target.value)}
             />
-            <button style={s.eyeBtn} onClick={() => setShowConfirm(!showConfirm)} tabIndex={-1}>
-              {showConfirm ? "🙈" : "👁"}
+            <button type="button" style={s.eyeBtn} onClick={() => setShowConfirm(!showConfirm)} aria-label={showConfirm ? "Hide password" : "Show password"}>
+              <Eye on={showConfirm} />
             </button>
           </div>
-          {form.confirmPassword && form.password !== form.confirmPassword && (
-            <p style={s.matchHint}>Passwords do not match</p>
-          )}
-          {form.confirmPassword && form.password === form.confirmPassword && (
-            <p style={{ ...s.matchHint, color: "#4ade80" }}>Passwords match ✓</p>
-          )}
+          {mismatch && <p style={s.matchHint}>Passwords do not match</p>}
+          {matches && <p style={{ ...s.matchHint, color: "#4ade80" }}>Passwords match</p>}
         </div>
 
-        {/* Referral */}
-        <div style={s.field}>
-          <label style={s.label}>Referral Code (optional)</label>
-          <div style={s.iconWrap}>
-            <span style={s.icon}>🎁</span>
+        {showRef || form.ref ? (
+          <div style={s.field}>
+            <label style={s.label} htmlFor="reg-ref">Referral code (optional)</label>
             <input
+              id="reg-ref"
               style={s.input}
               type="text"
               placeholder="Enter referral code"
@@ -162,135 +165,65 @@ export default function Register({ setPage }) {
               onChange={(e) => handleChange("ref", e.target.value)}
             />
           </div>
-        </div>
+        ) : (
+          <button type="button" style={s.refLink} onClick={() => setShowRef(true)}>Have a referral code?</button>
+        )}
 
-        {/* Error / Success */}
-        {error && <div style={s.errorBox}>{error}</div>}
-        {success && <div style={s.successBox}>{success}</div>}
+        {error && <div style={s.errorBox} role="alert">{error}</div>}
+        {success && <div style={s.successBox} role="status">{success}</div>}
 
-        {/* Submit */}
         <button
-          onClick={handleRegister}
+          type="submit"
           disabled={loading}
           style={{ ...s.btn, opacity: loading ? 0.65 : 1, cursor: loading ? "not-allowed" : "pointer" }}
         >
-          {loading ? "Creating account..." : "Create Account"}
+          {loading ? "Creating account..." : "Create account"}
         </button>
 
-        {/* Divider */}
-        <div style={s.divider}>
-          <div style={s.dividerLine} />
-          <span style={s.dividerText}>already have an account?</span>
-          <div style={s.dividerLine} />
-        </div>
-
-        <button style={s.loginBtn} onClick={() => setPage("login")}>
-          Sign In
-        </button>
-      </div>
+        <p style={s.switchRow}>
+          Already have an account?{" "}
+          <button type="button" style={s.switchBtn} onClick={() => setPage("login")}>Sign in</button>
+        </p>
+      </form>
     </div>
   );
 }
 
 const s = {
-  page: {
-    minHeight: "calc(100dvh - var(--dock, 0px) - 58px)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "20px 16px",
-  },
-  card: {
-    width: "100%",
-    maxWidth: 420,
-    background: "rgba(22,30,41,0.92)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
-    borderRadius: 24,
-    padding: "36px 28px",
-    border: "1px solid rgba(255,255,255,0.08)",
-    boxShadow: "0 32px 64px rgba(0,0,0,0.5)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 0,
-  },
-  brand: {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 20,
-    justifyContent: "center",
-  },
-  brandDot: {
-    width: 10, height: 10, borderRadius: "50%",
-    background: "#ffb020", boxShadow: "0 0 10px #ffb020",
-  },
-  brandName: {
-    fontSize: 18, fontWeight: 900, color: "#ffb020", letterSpacing: "0.15em",
-  },
-  title: {
-    fontSize: 22, fontWeight: 900, color: "#e5e7eb",
-    margin: "0 0 4px", textAlign: "center",
-  },
-  sub: {
-    fontSize: 13, color: "#8b98ab", textAlign: "center", margin: "0 0 22px",
-  },
+  page: { display: "flex", justifyContent: "center", padding: "20px 16px 32px" },
+  card: { width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", color: "#e5e7eb", fontFamily: "ui-sans-serif, system-ui, Arial" },
+  title: { fontSize: 26, fontWeight: 800, color: "#f4f6f9", margin: "4px 0 6px" },
+  sub: { fontSize: 13.5, color: "#8b98ab", margin: "0 0 22px", lineHeight: 1.5 },
   field: { marginBottom: 14 },
-  label: {
-    display: "block", fontSize: 11, color: "#b3bece",
-    marginBottom: 5, letterSpacing: "0.05em", textTransform: "uppercase",
-  },
-  iconWrap: { position: "relative", display: "flex", alignItems: "center" },
+  label: { display: "block", fontSize: 13, color: "#b3bece", fontWeight: 700, marginBottom: 6 },
   passWrap: { position: "relative", display: "flex", alignItems: "center" },
-  icon: {
-    position: "absolute", left: 12, fontSize: 14, zIndex: 1, pointerEvents: "none",
-  },
   input: {
-    width: "100%",
-    padding: "12px 14px 12px 36px",
-    borderRadius: 12,
-    border: "1px solid rgba(255,255,255,0.08)",
-    background: "rgba(11,16,23,0.7)",
-    color: "#e5e7eb",
-    fontSize: 14,
-    outline: "none",
-    boxSizing: "border-box",
+    width: "100%", padding: "14px 16px", borderRadius: 14,
+    border: "1.5px solid rgba(255,255,255,0.08)", background: "#161e29",
+    color: "#f4f6f9", fontSize: 15, outline: "none", boxSizing: "border-box", fontFamily: "inherit",
   },
   eyeBtn: {
-    position: "absolute", right: 12, background: "none",
-    border: "none", cursor: "pointer", fontSize: 15, padding: 2,
+    position: "absolute", right: 6, width: 40, height: 40, background: "none",
+    border: "none", cursor: "pointer", color: "#8b98ab", display: "grid", placeItems: "center",
   },
-  matchHint: {
-    fontSize: 11, color: "#f87171", margin: "4px 0 0", paddingLeft: 2,
+  matchHint: { fontSize: 12, color: "#f87171", margin: "5px 0 0", paddingLeft: 2 },
+  refLink: {
+    alignSelf: "flex-start", background: "none", border: "none", color: "#ffb020",
+    fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "2px 0 14px", fontFamily: "inherit",
   },
   errorBox: {
-    background: "rgba(239,68,68,0.12)",
-    border: "1px solid rgba(239,68,68,0.35)",
-    color: "#f87171",
-    padding: "10px 14px", borderRadius: 10,
-    fontSize: 13, marginBottom: 14, textAlign: "center",
+    background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.35)", color: "#f87171",
+    padding: "11px 14px", borderRadius: 14, fontSize: 13, marginBottom: 14, lineHeight: 1.5,
   },
   successBox: {
-    background: "rgba(34,197,94,0.12)",
-    border: "1px solid rgba(34,197,94,0.35)",
-    color: "#4ade80",
-    padding: "10px 14px", borderRadius: 10,
-    fontSize: 13, marginBottom: 14, textAlign: "center",
+    background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.35)", color: "#4ade80",
+    padding: "11px 14px", borderRadius: 14, fontSize: 13, marginBottom: 14,
   },
   btn: {
-    width: "100%", padding: 14, borderRadius: 14, border: "none",
-    background: "linear-gradient(135deg,#ffb020,#f59300)",
-    color: "#000", fontWeight: 900, fontSize: 15, marginBottom: 16,
+    width: "100%", padding: 15, borderRadius: 50, border: "none",
+    background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00",
+    fontWeight: 800, fontSize: 15.5, marginBottom: 16, fontFamily: "inherit",
   },
-  divider: {
-    display: "flex", alignItems: "center", gap: 10, marginBottom: 16,
-  },
-  dividerLine: { flex: 1, height: 1, background: "rgba(255,255,255,0.07)" },
-  dividerText: { fontSize: 11, color: "#6c7a8f", whiteSpace: "nowrap" },
-  loginBtn: {
-    width: "100%", padding: 13, borderRadius: 14,
-    border: "1px solid rgba(255,255,255,0.1)",
-    background: "transparent", color: "#e5e7eb",
-    fontWeight: 700, fontSize: 14, cursor: "pointer",
-  },
+  switchRow: { textAlign: "center", fontSize: 13.5, color: "#8b98ab", margin: 0 },
+  switchBtn: { background: "none", border: "none", color: "#ffb020", fontWeight: 800, fontSize: 13.5, cursor: "pointer", padding: 0, fontFamily: "inherit" },
 };
