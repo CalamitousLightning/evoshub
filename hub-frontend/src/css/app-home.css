@@ -142,3 +142,4 @@ button.ah-app{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 @media (prefers-reduced-motion:reduce){.ah-sheet-scrim,.ah-sheet-panel{animation:none}}
 .ah-fold i:only-child{grid-column:1/-1;width:62%;justify-self:center}
 .ah-fold i{display:flex;align-items:center;justify-content:center;color:#fff}.ah-fold i svg{width:55%;height:55%}
+.ah-fold i:nth-child(3):last-child{grid-column:1/-1;width:48%;justify-self:center}
