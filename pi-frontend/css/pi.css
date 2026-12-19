@@ -37,3 +37,4 @@ a.pi-app:active .pi-tile{transform:scale(.94)}
 .pi-foot nav{display:flex;justify-content:center;gap:16px;margin-top:6px}
 @media(min-width:760px){.pi{max-width:760px}.pi-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.pi-tile{width:80px;height:80px}}
 @media(prefers-reduced-motion:reduce){.pi-tile{transition:none}}
+.pi-ver{margin:-6px 0 18px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--dim)}.pi-ver a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
