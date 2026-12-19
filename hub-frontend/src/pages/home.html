@@ -380,28 +380,7 @@
     <button type="button" id="appRedirectNo" style="flex:1;padding:10px 14px;border-radius:999px;background:none;color:#edf1f8;border:1px solid rgba(255,255,255,.22);font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Cancel</button>
   </div>
 </div>
-<script>
-  (function () {
-    try {
-      var ref = document.referrer, same = ref && new URL(ref).origin === location.origin
-      if (same || /[?&]site=1\b/.test(location.search) || sessionStorage.getItem('appRedirectOff')) return
-      if (/bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)) return
-    } catch (e) { return }
-    var box = document.getElementById('appRedirect'), n = 5, t
-    var go = function () { location.replace('/appevoxera') }
-    box.hidden = false
-    document.getElementById('appRedirectGo').onclick = go
-    document.getElementById('appRedirectNo').onclick = function () {
-      clearInterval(t); box.hidden = true
-      try { sessionStorage.setItem('appRedirectOff', '1') } catch (e) {}
-    }
-    t = setInterval(function () {
-      n -= 1
-      if (n <= 0) { clearInterval(t); go(); return }
-      document.getElementById('appRedirectN').textContent = n
-    }, 1000)
-  })()
-</script>
+<script src="../js/app-redirect.js" type="module"></script>
 
 
 <!-- ══ NAV ══ -->
