@@ -144,6 +144,11 @@ let ledgerBusy = false
 const fmtAmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 4 })
 
 function ledgerRow(t) {
+  if (t.kind === 'discount') {
+    return `<div class="ah-row"><div class="ah-row-main"><p class="ah-row-title ah-led-ids"><span>${esc(t.sender)}</span><span>used XERA for a data discount</span></p>` +
+      `<p class="ah-row-time">${esc(t.created_at ? ago(t.created_at) : '')}</p></div>` +
+      `<span class="ah-row-amt">${esc(fmtAmt(t.amount))}<small>Pure XERA</small></span></div>`
+  }
   if (t.kind === 'onchain') {
     return `<div class="ah-row"><div class="ah-row-main"><p class="ah-row-title ah-led-ids"><span>${esc(t.sender)}</span><span>claimed on-chain</span></p>` +
       `<p class="ah-row-time">${esc(t.created_at ? ago(t.created_at) : '')}</p></div>` +
