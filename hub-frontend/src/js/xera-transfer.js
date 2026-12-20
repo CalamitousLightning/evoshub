@@ -212,7 +212,8 @@ function ledgerRow(t) {
   l1.className = 'tf-l1';
   const who = document.createElement('span');
   const onchain = t.kind === 'onchain';
-  who.textContent = onchain ? `${t.sender} claimed on-chain` : `${t.sender} → ${t.recipient}`;
+  const discount = t.kind === 'discount';
+  who.textContent = onchain ? `${t.sender} claimed on-chain` : discount ? `${t.sender} used XERA for a data discount` : `${t.sender} → ${t.recipient}`;
   const amt = document.createElement('span');
   amt.textContent = onchain ? `${fmt(t.amount)} XERA on-chain` : `${fmt(t.amount)} Pure XERA`;
   l1.append(who, amt);
@@ -221,6 +222,8 @@ function ledgerRow(t) {
   const when = new Date(t.created_at);
   l2.textContent = onchain
     ? `${isNaN(when) ? '' : when.toLocaleString()} · On-chain claim`
+    : discount
+    ? `${isNaN(when) ? '' : when.toLocaleString()} · EVOS Data discount`
     : `#${t.id} · ${isNaN(when) ? '' : when.toLocaleString()} · ${t.status}`;
   row.append(l1, l2);
   return row;
