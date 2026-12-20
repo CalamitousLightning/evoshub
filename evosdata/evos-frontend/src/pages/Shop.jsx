@@ -5,6 +5,8 @@ import { getCachedPrices, subscribePrices, refreshPrices, startAutoRefresh } fro
 import LaneStrip from "../components/LaneStrip";
 import PayPopup from "../components/PayPopup";
 import { loadXeraQuotes, clearXeraQuotes, quoteKey } from "../lib/xeraQuotesStore";
+import { hubSignInUrl } from "../lib/hubSession";
+import { IS_HUB_MOUNT } from "../lib/basePath";
 import { isGhanaPhone, toGhanaPhone, GHANA_ONLY_MSG } from "../lib/ghanaPhone";
 
 import FloatingSupport from "../components/FloatingSupport";
@@ -33,6 +35,8 @@ export default function Shop({ setPage } = {}) {
   // ── XERA discount (hidden unless the server says it is switched on) ──
   const [xeraQuote, setXeraQuote] = useState(null);   // server answer for this bundle
   const [xeraState, setXeraState] = useState("loading");   // loading | ready | off | failed  (keeps the strip in place instead of popping in)
+  const [xeraNote, setXeraNote] = useState("");          // "no_discount" = signed in, but this bundle has no XERA discount
+  const staleLogin = !!user?.id && !user_id;            // an account is saved on this phone but its login token is gone
   const [quoteTick, setQuoteTick] = useState(0);            // bump to ask the server again ("Try again")
   const [hideOffer, setHideOffer] = useState(() => { try { return localStorage.getItem("evos_xera_hide_offer") === "1"; } catch { return false; } });
   const [offerOpen, setOfferOpen] = useState(false);        // "Use your XERA discount?" popup when tapping Pay
@@ -94,6 +98,7 @@ export default function Shop({ setPage } = {}) {
 
   useEffect(() => {
     setXeraQuote(null);
+    setXeraNote("");
     if (!user_id || !network || !bundle || !(Number(bundlePrice) > 0)) { setXeraState("off"); return undefined; }
     setXeraState("loading");
     let cancelled = false;
@@ -107,7 +112,7 @@ export default function Shop({ setPage } = {}) {
         if (all) {
           if (all.enabled === false) { setXeraState("off"); return; }
           data = all.quotes?.[quoteKey(network, bundle)] || null;
-          if (!data) { setXeraState("off"); return; }         // no discount on this bundle
+          if (!data) { setXeraNote("no_discount"); setXeraState("off"); return; }         // no discount on this bundle
         } else {
           // The all-bundles answer was not available: ask for this one bundle, as before.
           const res = await API.get("/xera-discount/quote", {
@@ -544,6 +549,26 @@ export default function Shop({ setPage } = {}) {
           <div style={styles.box}>
             <button style={styles.backBtn} onClick={() => setStep(2)}>← Back</button>
             <p style={styles.stepLabel}>Complete your order</p>
+
+            {staleLogin && (
+              <div style={{ margin: "0 0 12px", padding: "9px 11px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700 }}>XERA discount</div>
+                <div style={{ fontSize: 11, opacity: 0.72, marginTop: 2, lineHeight: 1.45 }}>Sign in again to use your XERA discount on this order.</div>
+                <button type="button" onClick={() => { if (IS_HUB_MOUNT) window.location.href = hubSignInUrl(); else if (setPage) setPage("login"); }}
+                        style={{ marginTop: 7, padding: "6px 14px", borderRadius: 50, fontSize: 11.5, fontWeight: 800, cursor: "pointer", border: "none", background: "linear-gradient(135deg,#ffcf5a,#ffb020)", color: "#2a1c00" }}>
+                  Sign in
+                </button>
+              </div>
+            )}
+
+            {user_id && ((xeraState === "off" && xeraNote === "no_discount") || (xeraState === "ready" && xeraQuote?.reason === "no_discount")) && (
+              <div style={{ margin: "0 0 12px", padding: "9px 11px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+                <div style={{ display: "flex", alignItems: "center", fontSize: 12.5, fontWeight: 700 }}>
+                  <span>XERA discount</span>
+                  <span style={{ marginLeft: "auto", color: "#b3bece" }}>Not on this bundle</span>
+                </div>
+              </div>
+            )}
 
             {user_id && ((xeraState === "loading" && xeraSeen) || xeraState === "failed") && (
               <div style={{ position: "sticky", top: 8, zIndex: 5, margin: "0 0 12px", padding: "9px 11px", borderRadius: 12,
