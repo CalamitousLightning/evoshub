@@ -433,3 +433,6 @@ html.dx-root body {
   backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(200,255,62,.12); border-radius: 14px; margin-top: 14px; padding: 12px 14px; }
 .dx .dxs .ad-pad { display: none; }
 .dx .dxs .ad-send, .dx .dxs .ad-primary { background: linear-gradient(135deg,#c8ff3e,#8fe600); color: #0a0814; }
+
+/* Inside PhasePage: it already shows the brand and the sign-out, so the console drops its own. */
+.embed .dx-side-top, .embed .dx-signout, .embed .dx-who { display: none; }

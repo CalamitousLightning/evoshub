@@ -35,6 +35,10 @@
   to = "/appevoxera.html"
   status = 200
 [[redirects]]
+  from = "/phasepage"
+  to = "/phasepage.html"
+  status = 200
+[[redirects]]
   from = "/updates"
   to = "/updates.html"
   status = 200
@@ -169,7 +173,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "DENY"
+    X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), microphone=(), geolocation=()"

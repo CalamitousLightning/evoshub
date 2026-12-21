@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin-login
+Disallow: /phasepage
 Disallow: /admin-updates
 Disallow: /admin-website-chat
 Disallow: /admin-xera-wallet
