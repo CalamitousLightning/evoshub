@@ -8,6 +8,7 @@
  * World axes: +z = forward (run direction), +x = right, +y = up. Units are metres.
  */
 import * as THREE from './vendor/three.module.min.js';
+import { buildCharacter, poseDemo, DEFAULT_LOOK } from './characters3d.js';
 
 (function () {
   'use strict';
@@ -629,89 +630,21 @@ import * as THREE from './vendor/three.module.min.js';
     var g = new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelSize:0.014,bevelThickness:0.012,bevelSegments:2,curveSegments:8}); g.translate(0,0,-d/2);
     var m2 = new THREE.Mesh(g,m); m2.position.set(x,y,z); return m2;
   }
-  var P = {}, player = new THREE.Group(), hip = new THREE.Group();
-  (function () {
-    hip.position.y = 0.95; player.add(hip);
-    // Rugged field trousers, articulated knees and leather boots.
-    function leg(side) {
-      var th = new THREE.Group(); th.position.set(side * 0.145, 0, 0);
-      var thigh = caps(0.115,0.30,M.cloth); thigh.position.y=-0.23; th.add(thigh);
-      var cargo = bevel(0.19,0.22,0.17,M.clothDark,side*0.035,-0.22,-0.015,0.045); th.add(cargo);
-      th.add(box(0.12,0.035,0.025,M.leather,side*0.035,-0.17,0.085));
-      var sh = new THREE.Group(); sh.position.y=-0.46; th.add(sh);
-      var calf = caps(0.09,0.28,M.clothDark); calf.position.y=-0.21; sh.add(calf);
-      var knee = ball(0.105,M.plate,1,0.8,0.55); knee.position.set(0,0.005,0.055); sh.add(knee);
-      sh.add(bevel(0.13,0.19,0.055,M.plate,0,-0.20,0.08,0.035));
-      var boot = new THREE.Group(); boot.position.set(0,-0.39,0.075); sh.add(boot);
-      boot.add(ball(0.12,M.leather,1,0.7,1.45));
-      boot.add(box(0.19,0.11,0.32,M.plate,0,-0.035,0.075));
-      boot.add(box(0.20,0.035,0.34,M.metal,0,-0.095,0.075));
-      boot.add(box(0.17,0.035,0.07,M.leather,0,0.035,0.19));
-      hip.add(th); return {th:th,sh:sh};
-    }
-    P.legL=leg(-1); P.legR=leg(1);
-    // Human torso with layered outdoor clothing, shoulder seams and field harness.
-    var torso = caps(0.205,0.38,M.cloth); torso.position.y=0.43; torso.scale.set(1.22,1.08,0.82); hip.add(torso);
-    var back = bevel(0.38,0.48,0.12,M.clothDark,0,0.48,-0.17,0.07); hip.add(back);
-    hip.add(bevel(0.11,0.55,0.035,M.leather,-0.17,0.46,0.12,0.025),bevel(0.11,0.55,0.035,M.leather,0.17,0.46,0.12,0.025));
-    hip.add(bevel(0.44,0.10,0.28,M.leather,0,0.16,0,0.035));
-    hip.add(box(0.07,0.08,0.045,M.metal,0,0.16,0.16));
-    // Practical expedition pack with rolled bedroll and side pouches.
-    var pack=bevel(0.37,0.48,0.22,M.clothDark,0,0.48,-0.31,0.055); hip.add(pack);
-    hip.add(box(0.30,0.13,0.07,M.leather,0,0.30,-0.44));
-    hip.add(box(0.10,0.28,0.10,M.leather,-0.24,0.43,-0.28),box(0.10,0.28,0.10,M.leather,0.24,0.43,-0.28));
-    var bedroll= new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.43,16),M.cloth); bedroll.rotation.z=Math.PI/2; bedroll.position.set(0,0.76,-0.34); hip.add(bedroll);
-    hip.add(box(0.035,0.42,0.035,M.leather,-0.16,0.49,-0.02),box(0.035,0.42,0.035,M.leather,0.16,0.49,-0.02));
-    // Neck and uncovered human head; face points down the track (+Z), hair visible from chase camera.
-    var neck=caps(0.085,0.12,M.skin); neck.position.set(0,0.79,0.015); hip.add(neck);
-    var head=new THREE.Group(); head.position.set(0,0.99,0.015); hip.add(head); P.head=head;
-    head.add(ball(0.205,M.skin,0.88,1.12,0.91));
-    // Jaw and cheek structure.
-    head.add(ball(0.145,M.skin,1,0.68,0.78)).position.set(0,-0.105,0.045);
-    // Hair cap and swept-back locks.
-    head.add(ball(0.205,M.hair,0.94,0.55,1.0)).position.set(0,0.105,-0.045);
-    head.add(ball(0.13,M.hair,1.25,0.5,0.75)).position.set(0,0.17,-0.12);
-    for(var hi=0;hi<5;hi++){var lock=ball(0.055,M.hair,0.65,1.5,0.8);lock.position.set((hi-2)*0.065,0.12,-0.16);head.add(lock);}
-    // Ears, eyes, brows and nose on the forward-facing side.
-    [-1,1].forEach(function(side){
-      var ear=ball(0.045,M.skin,0.65,1.15,0.55); ear.position.set(side*0.19,-0.015,0.015); head.add(ear);
-      var eye=ball(0.025,M.eye,1,0.8,0.55); eye.position.set(side*0.075,0.015,0.177); head.add(eye);
-      var iris=ball(0.012,M.iris); iris.position.set(side*0.075,0.014,0.194); head.add(iris);
-      var brow= caps(0.018,0.075,M.hair); brow.rotation.z=Math.PI/2; brow.position.set(side*0.075,0.055,0.17); head.add(brow);
-    });
-    var nose=ball(0.035,M.skin,0.75,1.1,0.8); nose.position.set(0,-0.035,0.205); head.add(nose);
-    var mouth=box(0.065,0.009,0.012,M.leather,0,-0.105,0.187); head.add(mouth);
-    // Arms with layered sleeves, elbow guards, gloves and wrist-mounted hook device.
-    function arm(side, gaunt) {
-      var sh=new THREE.Group(); sh.position.set(side*0.29,0.65,0); hip.add(sh);
-      sh.add(ball(0.135,M.cloth,1.05,1,0.95));
-      var upper=caps(0.085,0.23,M.cloth); upper.position.y=-0.16; sh.add(upper);
-      sh.add(ball(0.095,M.plate,1,0.7,0.8)).position.set(0,-0.30,0.015);
-      var el=new THREE.Group(); el.position.y=-0.34; sh.add(el);
-      var lower=caps(0.075,0.22,M.clothDark); lower.position.y=-0.16; el.add(lower);
-      el.add(bevel(0.14,0.18,0.11,M.plate,0,-0.19,0.035,0.035));
-      var glove=ball(0.075,M.leather,1,1,1.1); glove.position.y=-0.36; el.add(glove);
-      var tip=new THREE.Object3D(); tip.position.y=-0.39; el.add(tip);
-      if(gaunt){
-        // Forearm-mounted grappling gun: armored receiver, forward barrel, grip and energized muzzle.
-        el.add(bevel(0.19,0.15,0.13,M.plate,0,-0.20,0.075,0.025));
-        el.add(box(0.085,0.12,0.11,M.leather,0,-0.30,0.035));
-        var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.065,0.34,12), M.plate); barrel.rotation.x=Math.PI/2; barrel.position.set(0,-0.19,0.22); el.add(barrel);
-        var muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.055,0.018,8,16), M.cyan); muzzle.position.set(0,-0.19,0.39); el.add(muzzle);
-        var core = ball(0.047,M.cyan,1,1,0.55); core.position.set(0,-0.19,0.405); el.add(core);
-        var sight = box(0.12,0.025,0.12,M.cyan,0,-0.105,0.11); el.add(sight);
-      }
-      return {sh:sh,el:el,tip:tip};
-    }
-    P.armL=arm(-1,false); P.armR=arm(1,true);
-    // Small luminous locator on the backpack: the only overtly sci-fi element.
-    var locator=ball(0.045,M.cyan); locator.position.set(0,0.51,-0.445); hip.add(locator);
-    P.tailL=bevel(0.035,0.22,0.018,M.cloth,0,0,0,0.012); P.tailR=bevel(0.035,0.19,0.018,M.clothDark,0,0,0,0.012);
-    P.tailLg=new THREE.Group(); P.tailLg.position.set(-0.11,0.66,-0.30); P.tailL.position.y=-0.10; P.tailLg.add(P.tailL); hip.add(P.tailLg);
-    P.tailRg=new THREE.Group(); P.tailRg.position.set(0.11,0.66,-0.30); P.tailR.position.y=-0.09; P.tailRg.add(P.tailR); hip.add(P.tailRg);
-  })();
-  player.scale.setScalar(1.18);
-  fxRoot.add(player);
+  // The runner: one of the characters from characters-data.js (chosen in the store), built by characters3d.js.
+  var P = {}, player = null, hip = null, curChar = null, curId = '';
+  function lookFor(id) {
+    var list = window.EvoCharacters || [], i;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0] || { id: 'default', look: DEFAULT_LOOK };
+  }
+  function setCharacter(id) {
+    var def = lookFor(id); if (curChar && def.id === curId) return;
+    var prev = curChar, c = buildCharacter(THREE, def.look);
+    curChar = c; curId = def.id; P = c.P; player = c.player; hip = c.hip;
+    player.scale.setScalar(1.18); fxRoot.add(player);
+    if (prev) { fxRoot.remove(prev.player); prev.dispose(); }
+  }
+  setCharacter('');
   // The runner itself is the 2D explorer artwork (drawn by main.js into a canvas) shown as a camera-facing billboard.
   var sprTex = null, sprMesh = null;
   function ensureSprite(o) {
@@ -772,7 +705,7 @@ import * as THREE from './vendor/three.module.min.js';
 
     // rope hand: lift the right arm toward the anchor
     var rapeAnchor = null;
-    hip.position.y = 0.95 + bob + hipDrop; hip.rotation.set(tiltX, 0, tiltZ);
+    hip.position.y = 0.95 + bob + hipDrop; hip.rotation.set(tiltX, running ? sA * 0.14 : 0, tiltZ);
     if (hooked) {
       var a = game.hook.anchor, ph2 = game.hook;
       if (ph2.kind === 'swing') hip.rotation.x = clamp(-Math.atan2(ph2.rz, -ph2.ry) * 0.7, -0.9, 0.9);
@@ -801,6 +734,29 @@ import * as THREE from './vendor/three.module.min.js';
     var floor = (game.y >= CFG.LEDGE_H - 0.2) ? CFG.LEDGE_H : 0, hgt = Math.max(0, game.y - floor), over0 = game.y > -0.3;
     shadow.visible = over0; shadow.position.set(game.px, floor + 0.03, vz); var ss = clamp(1 - hgt / 7, 0.3, 1); shadow.scale.set(ss, ss, 1);
     shadow.material.opacity = 0.55 * ss;
+  }
+
+
+  // ------------------------------------------------------------------ shop preview: the character turns on the spot, running
+  function createPreview(cv) {
+    var rd, w = cv.width, h = cv.height;
+    try { rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return null; }
+    if (!rd.getContext()) return null;
+    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); rd.setSize(w, h, false); rd.setClearColor(0x000000, 0);
+    var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, w / h, 0.1, 50); cam.position.set(0, 1.55, 7.4); cam.lookAt(0, 1.12, 0);
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x3b4a66, 1.35));
+    var key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 4); sc.add(key);
+    var rim = new THREE.DirectionalLight(0x6fa8ff, 1.5); rim.position.set(-4, 3, -3); sc.add(rim);
+    var pad = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), new THREE.MeshBasicMaterial({ color: 0x4f8cff, transparent: true, opacity: 0.28 })); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.01; sc.add(pad);
+    var ch = null, cid = '';
+    return {
+      set: function (id) {
+        var def = lookFor(id); if (ch && def.id === cid) return;
+        if (ch) { sc.remove(ch.player); ch.dispose(); }
+        ch = buildCharacter(THREE, def.look); cid = def.id; sc.add(ch.player);
+      },
+      render: function (t) { if (!ch) return; ch.player.rotation.y = t / 1100; poseDemo(ch, t); rd.render(sc, cam); }
+    };
   }
 
   // ------------------------------------------------------------------ camera
@@ -1012,7 +968,7 @@ import * as THREE from './vendor/three.module.min.js';
   glCanvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); api.ready = false; });
   glCanvas.addEventListener('webglcontextrestored', function () { api.ready = true; resize(W, H, lastDpr); });
 
-  var api = { ready: true, resize: resize, render: render, THREE: THREE, renderer: renderer, scene: scene, camera: camera };
+  var api = { ready: true, resize: resize, render: render, setCharacter: setCharacter, createPreview: createPreview, THREE: THREE, renderer: renderer, scene: scene, camera: camera };
   window.EvoLanes3D = api;
   window.dispatchEvent(new Event('evo3d-ready'));
 })();
