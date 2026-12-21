@@ -8,6 +8,7 @@
 //                                                  price: { ghs_per_xera, change_24h_pct, high_24h, low_24h, volume_24h_xera },
 //                                                  daily: { limit_xera, used_xera, remaining_xera }, liquidity: { sell: 'available'|'limited'|'unavailable' } }
 //   GET  /api/xera/exchange/candles?tf=1h     -> { candles: [{ t (unix s), o, h, l, c, v }], trades_count }   (built from completed trades only)
+//   GET  /api/xera/exchange/rates             -> { base: 'GHS', rates: { USD, EUR }, suggested: 'GHS'|'USD'|'EUR', updated_at }   (display only; never invented)
 //   GET  /api/xera/exchange/trades            -> { trades: [{ id, type, xera, ghs, price, status, created_at }] }   (signed in)
 //   GET  /api/xera/wallet                     -> { balance }                                                      (exists today)
 //   POST /api/xera/exchange/buy | /sell       -> { xera_amount, idempotency_key }                                  (signed in)
@@ -37,9 +38,17 @@ async function api(path, opts) {
   } catch (_e) { return { ok: false, status: 0 }; }
 }
 
+// Currency: everything is priced and settled in GHS. USD / EUR are shown at today's rate for reference only,
+// and only when the server gives us a real rate. No rate, no switch.
+const SYM = { GHS: 'GH₵', USD: '$', EUR: '€' };
+const FX = { rates: { GHS: 1 }, cur: 'GHS' };
+const rate = () => FX.rates[FX.cur] || 1;
+const pdig = () => (FX.cur === 'GHS' ? 5 : 7);          // price per single XERA needs more digits in USD / EUR
+const px = (ghsVal) => (Number(ghsVal) * rate()).toFixed(pdig());
 const fmt = (n, d) => Number(n).toLocaleString('en-GH', { minimumFractionDigits: d == null ? 0 : d, maximumFractionDigits: d == null ? 2 : d });
-const ghs = (n) => 'GH₵ ' + fmt(n, 2);
-const price = (n) => 'GH₵ ' + Number(n).toFixed(5);
+const ghs = (n) => SYM.GHS + ' ' + fmt(n, 2);                         // always cedis (what is actually charged)
+const money = (n) => SYM[FX.cur] + ' ' + fmt(Number(n) * rate(), 2);   // in the chosen display currency
+const price = (n) => SYM[FX.cur] + ' ' + px(n);
 
 const S = { st: null, side: 'buy', tf: '1h', ct: 'candles', bal: null, candles: [] };
 
@@ -64,7 +73,7 @@ function renderStatus() {
   const p = s.price || {};
   if (p.ghs_per_xera != null) {
     $('xxPrice').textContent = price(p.ghs_per_xera);
-    $('xxPrice100').textContent = 'per 100 XERA ' + ghs(p.ghs_per_xera * 100);
+    $('xxPrice100').textContent = 'per 100 XERA ' + money(p.ghs_per_xera * 100);
     const ch = Number(p.change_24h_pct || 0), el = $('xxChg');
     el.textContent = (ch > 0 ? '+' : '') + ch.toFixed(2) + '% today'; el.dataset.d = ch > 0 ? 'up' : ch < 0 ? 'down' : 'flat';
     $('xxHigh').textContent = p.high_24h != null ? price(p.high_24h) : '—';
@@ -107,8 +116,8 @@ function legend(c, hovering) {
   if (!c) { L.textContent = 'Tap or hover a candle to see its prices.'; return; }
   const cls = c.c >= c.o ? 'u' : 'd', pct = c.o ? ((c.c - c.o) / c.o) * 100 : 0;
   const when = new Date(c.t * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-  L.innerHTML = (hovering ? '' : 'Latest · ') + when + '<br>Open <b>' + c.o.toFixed(5) + '</b> High <b>' + c.h.toFixed(5) + '</b> Low <b>' + c.l.toFixed(5) +
-    '</b> Close <b class="' + cls + '">' + c.c.toFixed(5) + '</b> <span class="' + cls + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</span> · Volume <b>' + fmt(c.v) + ' XERA</b>';
+  L.innerHTML = (hovering ? '' : 'Latest · ') + when + '<br>Open <b>' + px(c.o) + '</b> High <b>' + px(c.h) + '</b> Low <b>' + px(c.l) +
+    '</b> Close <b class="' + cls + '">' + px(c.c) + '</b> <span class="' + cls + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</span> · Volume <b>' + fmt(c.v) + ' XERA</b>';
 }
 
 async function loadCandles() {
@@ -118,8 +127,9 @@ async function loadCandles() {
   const enough = list.length >= 2 && (r.data.trades_count == null || r.data.trades_count >= 3);
   $('xxEmpty').hidden = enough;
   byTime = new Map(list.map((c) => [c.t, c]));
-  candleS.setData(enough ? list.map((c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })) : []);
-  lineS.setData(enough ? list.map((c) => ({ time: c.t, value: c.c })) : []);        // same candles, so both views always agree
+  const k = rate();
+  candleS.setData(enough ? list.map((c) => ({ time: c.t, open: c.o * k, high: c.h * k, low: c.l * k, close: c.c * k })) : []);
+  lineS.setData(enough ? list.map((c) => ({ time: c.t, value: c.c * k })) : []);        // same candles, so both views always agree
   volS.setData(enough ? list.map((c) => ({ time: c.t, value: c.v, color: c.c >= c.o ? 'rgba(38,208,124,.35)' : 'rgba(255,90,106,.35)' })) : []);
   if (enough) { const n = list.length; if (n > 70) chart.timeScale().setVisibleLogicalRange({ from: n - 70, to: n + 4 }); else chart.timeScale().fitContent(); }   // zoom out or scroll back for older candles
   legend(enough ? list[list.length - 1] : null, false);
@@ -137,7 +147,8 @@ const amount = () => { const v = parseFloat(String($('xxAmt').value).replace(/,/
 function refreshTrade() {
   const s = S.st, buy = S.side === 'buy', amt = amount(), p = s && s.price ? s.price.ghs_per_xera : null;
   $('xxSumLbl').textContent = buy ? 'You pay' : 'You receive';
-  $('xxSumVal').textContent = p != null ? ghs(amt * p) : 'GH₵ —';
+  $('xxSumVal').textContent = p != null ? money(amt * p) : SYM[FX.cur] + ' —';
+  $('xxSumGhsRow').hidden = FX.cur === 'GHS' || p == null; if (p != null) $('xxSumGhs').textContent = ghs(amt * p);
   $('xxSumPrice').textContent = p != null ? price(p) + ' per XERA' : '—';
   $('xxAllow').hidden = !buy;
   const go = $('xxGo'); go.dataset.side = S.side; go.textContent = signedIn() ? (buy ? 'Buy XERA' : 'Sell XERA') : 'Sign in to trade';
@@ -195,11 +206,37 @@ async function loadAll() {
   refreshTrade();
 }
 
+/* ---------------- currency ---------------- */
+function precision() { const d = pdig(), mm = Math.pow(10, -d); [candleS, lineS].forEach((x) => x.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: mm } })); }
+function setCurrency(c, save, initial) {
+  if (c !== 'GHS' && !FX.rates[c]) c = 'GHS';
+  FX.cur = c;
+  document.querySelectorAll('[data-cur]').forEach((b) => { const on = b.dataset.cur === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  if (save) { try { localStorage.setItem('xera_ex_cur', c); } catch (_e) { /* storage unavailable */ } }
+  const n = $('xxFxNote'); n.hidden = c === 'GHS';
+  n.textContent = c === 'GHS' ? '' : 'Shown in ' + c + ' at today\'s rate for reference. The exchange prices and charges in Ghana cedis (GHS).';
+  precision(); if (initial) return;
+  renderStatus(); refreshTrade(); loadCandles(); loadAccount();
+}
+async function loadRates() {
+  const r = await api('/api/xera/exchange/rates');
+  const d = r.ok && r.data && r.data.rates ? r.data : null;
+  FX.rates = { GHS: 1 };
+  if (d) ['USD', 'EUR'].forEach((c) => { if (typeof d.rates[c] === 'number' && d.rates[c] > 0) FX.rates[c] = d.rates[c]; });
+  const have = Object.keys(FX.rates).length > 1;
+  $('xxCurBar').hidden = !have;                                   // no real rate, no switch
+  document.querySelectorAll('[data-cur]').forEach((b) => { b.hidden = b.dataset.cur !== 'GHS' && !FX.rates[b.dataset.cur]; });
+  let want = 'GHS'; try { want = localStorage.getItem('xera_ex_cur') || ''; } catch (_e) { want = ''; }
+  if (!want) want = (d && d.suggested) || 'GHS';                 // Ghana: cedis. Elsewhere the server suggests USD or EUR.
+  FX.cur = FX.rates[want] ? want : 'GHS';
+}
+
 /* ---------------- wiring ---------------- */
 document.querySelectorAll('[data-tf]').forEach((b) => b.addEventListener('click', () => {
   S.tf = b.dataset.tf; document.querySelectorAll('[data-tf]').forEach((x) => x.classList.toggle('on', x === b)); loadCandles();
 }));
 document.querySelectorAll('[data-ct]').forEach((b) => b.addEventListener('click', () => setChartType(b.dataset.ct)));
+document.querySelectorAll('[data-cur]').forEach((b) => b.addEventListener('click', () => setCurrency(b.dataset.cur, true)));
 document.querySelectorAll('[data-side]').forEach((b) => b.addEventListener('click', () => {
   S.side = b.dataset.side; document.querySelectorAll('[data-side]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); refreshTrade();
 }));
@@ -214,5 +251,6 @@ $('xxAmt').addEventListener('input', refreshTrade);
 $('xxGo').addEventListener('click', submit);
 
 if (PREVIEW) $('xxSample').hidden = false;
-initChart(); setChartType('candles'); loadAll();
+initChart(); setChartType('candles');
+loadRates().then(() => { setCurrency(FX.cur, false, true); return loadAll(); });
 setInterval(() => { if (!document.hidden) loadAll(); }, 30000);
