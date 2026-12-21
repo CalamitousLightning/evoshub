@@ -45,6 +45,7 @@ export default defineConfig({
         login:             'src/pages/login.html',
         adminLogin:        'src/pages/admin-login.html',
         phasePage:         'src/pages/phasepage.html',
+        xeraExchange:      'src/pages/xera-exchange.html',
         adminWebsiteChat:  'src/pages/admin-website-chat.html',
         adminXeraWallet:   'src/pages/admin-xera-wallet.html',
         xeraWallet:        'src/pages/xera-wallet.html',

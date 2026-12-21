@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="theme-color" content="#060810"/>
+<title>XERA Exchange | EVOXERA TECHNOLOGY</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/xera-icon-192.png"/>
+<link href="../css/xera.css" rel="stylesheet"/>
+<link href="../css/xera-exchange.css" rel="stylesheet"/>
+<script src="/product-gate.js" data-product="xera" data-api="%VITE_API_BASE_URL%" defer></script>
+</head>
+<body class="xx-body">
+<main class="xx-wrap">
+
+  <header class="xx-top">
+    <a class="xx-back" href="/xera">&larr; XERA</a>
+    <h1>Exchange</h1>
+    <span class="xx-pill" id="xxStatus" data-s="loading">Checking…</span>
+  </header>
+
+  <p class="xx-sample" id="xxSample" hidden>Sample data. This is a preview and none of these trades are real.</p>
+  <p class="xx-closed" id="xxClosed" hidden></p>
+
+  <p class="xx-note">This is the <b>internal</b> XERA exchange inside EVOS Hub. Prices here are an internal reference price, not an outside market price, and internal XERA is not an on-chain token.</p>
+
+  <div class="xx-grid">
+    <div class="xx-col">
+
+      <section class="xx-card xx-price" aria-label="Current price">
+        <div class="xx-price-l">
+          <span class="xx-lbl">Internal price</span>
+          <b class="xx-big" id="xxPrice">—</b>
+          <span class="xx-sub" id="xxPrice100">per 100 XERA —</span>
+        </div>
+        <span class="xx-chg" id="xxChg" data-d="flat">—</span>
+        <dl class="xx-stats">
+          <div><dt>24h high</dt><dd id="xxHigh">—</dd></div>
+          <div><dt>24h low</dt><dd id="xxLow">—</dd></div>
+          <div><dt>24h volume</dt><dd id="xxVol">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="xx-card xx-chartcard" aria-label="Price chart">
+        <div class="xx-bar">
+          <div class="xx-seg" role="group" aria-label="Chart type">
+            <button type="button" class="on" data-ct="candles" aria-pressed="true">Candles</button>
+            <button type="button" data-ct="line" aria-pressed="false">Line</button>
+          </div>
+          <div class="xx-tfs" role="group" aria-label="Timeframe">
+            <button type="button" data-tf="1m">1m</button>
+            <button type="button" data-tf="5m">5m</button>
+            <button type="button" data-tf="15m">15m</button>
+            <button type="button" class="on" data-tf="1h">1h</button>
+            <button type="button" data-tf="4h">4h</button>
+            <button type="button" data-tf="1d">1D</button>
+            <button type="button" data-tf="1w">1W</button>
+          </div>
+        </div>
+        <div class="xx-legend" id="xxLegend" aria-live="polite">Tap or hover a candle to see its prices.</div>
+        <div class="xx-chart" id="xxChart">
+          <p class="xx-empty" id="xxEmpty" hidden>Limited market data. There are not enough completed trades yet to draw a meaningful chart.</p>
+        </div>
+        <p class="xx-foot">Every candle is built from completed internal trades. Nothing is estimated or filled in.</p>
+      </section>
+    </div>
+
+    <div class="xx-col">
+
+      <section class="xx-card xx-trade" aria-label="Buy or sell XERA">
+        <div class="xx-seg xx-seg--wide" role="group" aria-label="Buy or sell">
+          <button type="button" class="on" data-side="buy" aria-pressed="true">Buy</button>
+          <button type="button" data-side="sell" aria-pressed="false">Sell</button>
+        </div>
+
+        <label class="xx-field" for="xxAmt">
+          <span>Amount of XERA</span>
+          <input id="xxAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"/>
+        </label>
+        <div class="xx-chips" id="xxChips">
+          <button type="button" data-q="100">100</button>
+          <button type="button" data-q="500">500</button>
+          <button type="button" data-q="1000">1,000</button>
+          <button type="button" data-q="max">Max</button>
+        </div>
+
+        <dl class="xx-sum">
+          <div><dt id="xxSumLbl">You pay</dt><dd id="xxSumVal">GH₵ 0.00</dd></div>
+          <div><dt>Price used</dt><dd id="xxSumPrice">—</dd></div>
+        </dl>
+
+        <div class="xx-allow" id="xxAllow">
+          <div class="xx-allow-h"><span>Daily buying allowance</span><b id="xxAllowTx">—</b></div>
+          <div class="xx-meter"><i id="xxAllowBar"></i></div>
+          <small>Counts the XERA you bought in the last 24 hours. Mining rewards are not counted.</small>
+        </div>
+
+        <p class="xx-warn" id="xxMsg" role="status" hidden></p>
+        <button type="button" class="xx-go" id="xxGo" disabled>Buy XERA</button>
+        <p class="xx-small" id="xxLiq">Selling depends on the liquidity available when you sell.</p>
+      </section>
+
+      <section class="xx-card xx-bal" aria-label="Your balance">
+        <div class="xx-bal-h"><span class="xx-lbl">Your internal XERA</span><b id="xxBal">—</b></div>
+        <p class="xx-small">Your Pure XERA balance in EVOS Hub. Mining keeps running whether the exchange is open or not.</p>
+        <div class="xx-wd"><span>Withdraw to Mobile Money or bank</span><em>Coming later</em></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="xx-card xx-hist" aria-label="Recent activity">
+    <h2>Your exchange activity</h2>
+    <ul class="xx-list" id="xxHist"></ul>
+    <p class="xx-empty-l" id="xxHistEmpty" hidden>No exchange activity yet.</p>
+  </section>
+
+  <p class="xx-legal">The internal price can move with real activity on the exchange. It does not promise that XERA can be sold or withdrawn at that price, or at all, and it is not an outside market value.</p>
+</main>
+<script type="module" src="../js/xera-exchange.js"></script>
+</body>
+</html>
