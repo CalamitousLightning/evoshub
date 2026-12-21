@@ -39,7 +39,7 @@
     <div id="store" class="overlay" role="dialog" aria-label="Store" hidden>
       <div class="panel store-panel">
         <p class="eyebrow">EVOLUTION 1 &middot; STORE</p>
-        <div class="st-top"><canvas id="st-prev" width="150" height="190" aria-hidden="true"></canvas>
+        <div class="st-top"><canvas id="st-prev" width="150" height="190" aria-hidden="true"></canvas><canvas id="st-prev3d" width="260" height="320" aria-label="Character preview" hidden></canvas>
           <div><div class="st-wallet"><img src="/games/evolution-1-lanes/xera-coin.png" alt="" width="26" height="26"> <b id="st-coins">0</b></div>
           <p class="st-note">Earn coins on runs. Coins are saved on this device.</p></div></div>
         <div id="st-list"></div>
@@ -48,6 +48,7 @@
     </div>
   </div>
 
+  <script src="/games/evolution-1-lanes/characters-data.js"></script>
   <script src="/games/evolution-1-lanes/core.js"></script>
   <script src="/games/evolution-1-lanes/main.js"></script>
   <!-- optional real-3D renderer; does nothing (2D stays) if WebGL is missing or ?mode=2d -->

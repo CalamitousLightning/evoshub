@@ -657,7 +657,7 @@
   }
 
   function render(t) {
-    if (storeOpen) drawStorePreview(t);
+    if (storeOpen) { if (prev3) prev3.render(t); else drawStorePreview(t); }
     if (r3 && !r3.ready) canvas.style.background = '#0b2a1f';     // 3D lost its context: fall back to the 2D scene
     if (r3 && r3.ready) {                  // real 3D scene underneath; this canvas only carries the HUD
       canvas.style.background = 'transparent';
@@ -746,14 +746,7 @@
   }
 
   // ---------------------------------------------------------------- wallet + store (saved on this device)
-  var DEF_PAL = { JACKET: JACKET, JACKET_D: JACKET_D, JACKET_L: JACKET_L, SCARF: SCARF, SCARF_D: SCARF_D };
-  var SKINS = [
-    { id: 'classic', name: 'Explorer', cost: 0, pal: null, sw: '#d9b25f' },
-    { id: 'crimson', name: 'Crimson jacket', cost: 150, pal: ['#c0392b', '#8e2a20', '#e0685a', '#f1f1f1', '#cfcfcf'], sw: '#c0392b' },
-    { id: 'ocean', name: 'Ocean jacket', cost: 250, pal: ['#2f80c8', '#1f5f98', '#5aa4e6', '#ffd84a', '#d3b02a'], sw: '#2f80c8' },
-    { id: 'midnight', name: 'Midnight jacket', cost: 350, pal: ['#3b3b4f', '#26263a', '#5a5a78', '#7cf0cf', '#4fc4a5'], sw: '#3b3b4f' },
-    { id: 'xera', name: 'XERA royal', cost: 500, pal: ['#1f3fa8', '#142a78', '#4a6fe0', '#c9d6e8', '#98a9c2'], sw: '#2a5bff' }
-  ];
+  var CHARS = window.EvoCharacters || [{ id: 'kofi', name: 'Kofi', tag: '', cost: 0, sw: '#d62828' }];   // see characters-data.js
   var ROPES = [
     { id: 'gold', name: 'Gold rope', cost: 0, col: '#ffe86a' },
     { id: 'cyan', name: 'Cyan rope', cost: 80, col: '#6ff0ff' },
@@ -761,27 +754,33 @@
     { id: 'blue', name: 'XERA blue rope', cost: 120, col: '#4f8cff' }
   ];
   var REACH_COST = [100, 250, 500];
-  var save = { wallet: 0, skin: 'classic', rope: 'gold', owned: { classic: 1, gold: 1 }, reach: 0 }, banked = false, storeOpen = false;
-  try { var sv = JSON.parse(localStorage.getItem('evo1lanes.save') || 'null'); if (sv && typeof sv === 'object') { save.wallet = Math.max(0, sv.wallet | 0); save.skin = sv.skin || 'classic'; save.rope = sv.rope || 'gold'; save.owned = Object.assign({ classic: 1, gold: 1 }, sv.owned || {}); save.reach = Math.min(3, Math.max(0, sv.reach | 0)); } } catch (e) { /* no saved data */ }
+  var save = { wallet: 0, char: 'kofi', rope: 'gold', owned: { kofi: 1, gold: 1 }, reach: 0 }, banked = false, storeOpen = false;
+  try { var sv = JSON.parse(localStorage.getItem('evo1lanes.save') || 'null'); if (sv && typeof sv === 'object') { save.wallet = Math.max(0, sv.wallet | 0); save.char = sv.char || 'kofi'; save.rope = sv.rope || 'gold'; save.owned = Object.assign({}, sv.owned || {}, { kofi: 1, gold: 1 }); if (!save.owned[save.char]) save.char = 'kofi'; save.reach = Math.min(3, Math.max(0, sv.reach | 0)); } } catch (e) { /* no saved data */ }
   function persist() { try { localStorage.setItem('evo1lanes.save', JSON.stringify(save)); } catch (e) { /* storage unavailable */ } }
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }
   function applyLoadout() {
-    var sk = byId(SKINS, save.skin), p = sk.pal;
-    JACKET = p ? p[0] : DEF_PAL.JACKET; JACKET_D = p ? p[1] : DEF_PAL.JACKET_D; JACKET_L = p ? p[2] : DEF_PAL.JACKET_L; SCARF = p ? p[3] : DEF_PAL.SCARF; SCARF_D = p ? p[4] : DEF_PAL.SCARF_D;
     game.reach = save.reach;
+    if (r3 && r3.setCharacter) r3.setCharacter(save.char);
   }
   function ropeColor() { return byId(ROPES, save.rope).col; }
   function bankRun() { if (banked || !game.coins) { banked = true; return 0; } banked = true; save.wallet += game.coins; persist(); return game.coins; }
   var stList = document.getElementById('st-list'), stCoins = document.getElementById('st-coins'), stPrev = document.getElementById('st-prev'), storeEl = document.getElementById('store'), walletMini = document.getElementById('wallet-mini');
-  var stPrevCtx = stPrev.getContext('2d');
+  var stPrevCtx = stPrev.getContext('2d'), stPrev3 = document.getElementById('st-prev3d'), prev3 = null;
   function row(kind, it, owned, equipped, cost, label, sub, sw) {
     var btn = equipped ? '<button class="eq" disabled>EQUIPPED</button>' : owned ? '<button data-a="equip" data-k="' + kind + '" data-i="' + it + '">EQUIP</button>'
       : '<button data-a="buy" data-k="' + kind + '" data-i="' + it + '"' + (save.wallet < cost ? ' disabled' : '') + '>' + cost + ' &#9679;</button>';
     return '<div class="it">' + (sw ? '<span class="sw" style="background:' + sw + '"></span>' : '') + '<span class="nm">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + btn + '</div>';
   }
+  var selChar = save.char;
+  function charCard(c) {
+    var own = !!save.owned[c.id], eq = save.char === c.id;
+    return '<button class="chc' + (selChar === c.id ? ' sel' : '') + '" data-pick="' + c.id + '" aria-pressed="' + (selChar === c.id) + '"><span class="sw" style="background:' + c.sw + '"></span><b>' + c.name + '</b><small>' + (eq ? 'EQUIPPED' : own ? 'OWNED' : c.cost + ' &#9679;') + '</small></button>';
+  }
   function renderStore() {
-    var h = '<h3>SKINS</h3>', i;
-    for (i = 0; i < SKINS.length; i++) h += row('skin', SKINS[i].id, !!save.owned[SKINS[i].id], save.skin === SKINS[i].id, SKINS[i].cost, SKINS[i].name, '', SKINS[i].sw);
+    var sel = byId(CHARS, selChar), h = '<h3>CHARACTERS</h3><div class="chars">', i;
+    for (i = 0; i < CHARS.length; i++) h += charCard(CHARS[i]);
+    h += '</div>' + row('char', sel.id, !!save.owned[sel.id], save.char === sel.id, sel.cost, sel.name, sel.tag || '', sel.sw);
+    if (prev3) prev3.set(selChar);
     h += '<h3>HOOK ROPE</h3>';
     for (i = 0; i < ROPES.length; i++) h += row('rope', ROPES[i].id, !!save.owned[ROPES[i].id], save.rope === ROPES[i].id, ROPES[i].cost, ROPES[i].name, '', ROPES[i].col);
     h += '<h3>HOOK UPGRADE</h3>';
@@ -791,11 +790,13 @@
     stList.innerHTML = h; stCoins.textContent = save.wallet; walletMini.textContent = save.wallet ? '\u25CF ' + save.wallet : '';
   }
   stList.addEventListener('click', function (e) {
+    var pk = e.target.closest ? e.target.closest('button[data-pick]') : null;
+    if (pk) { selChar = pk.getAttribute('data-pick'); renderStore(); return; }
     var b = e.target.closest ? e.target.closest('button[data-a]') : null; if (!b || b.disabled) return;
     var k = b.getAttribute('data-k'), id = b.getAttribute('data-i'), a = b.getAttribute('data-a');
     if (k === 'reach') { var c = REACH_COST[save.reach]; if (c != null && save.wallet >= c) { save.wallet -= c; save.reach++; } }
     else {
-      var item = byId(k === 'skin' ? SKINS : ROPES, id);
+      var item = byId(k === 'char' ? CHARS : ROPES, id);
       if (a === 'buy' && !save.owned[id] && save.wallet >= item.cost) { save.wallet -= item.cost; save.owned[id] = 1; a = 'equip'; }
       if (a === 'equip' && save.owned[id]) save[k] = id;
     }
@@ -1051,6 +1052,8 @@
     var r = window.EvoLanes3D;
     if (!r || !r.ready || r3 === r) return;
     r3 = r; canvas.style.background = 'transparent'; r3.resize(W, H, DPR);
+    if (r3.setCharacter) r3.setCharacter(save.char);
+    if (!prev3 && r3.createPreview && stPrev3) { prev3 = r3.createPreview(stPrev3); if (prev3) { stPrev3.hidden = false; stPrev.hidden = true; prev3.set(selChar); } }
   }
   window.addEventListener('evo3d-ready', attach3D);
   window.__EVO1_LANES__ = { game: game, core: Core, render: render, stop: function () { running = false; },
