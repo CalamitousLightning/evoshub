@@ -13,6 +13,7 @@
     "@supabase/supabase-js": "^2.45.0",
     "@tonconnect/ui": "^2.4.4",
     "ethers": "^6.17.0",
+    "lightweight-charts": "^5.4.0",
     "three": "^0.169.0"
   },
   "devDependencies": {
