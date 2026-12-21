@@ -160,7 +160,8 @@ export default function App() {
     };
 
     const isAgentActive = user?.role === "agent" && user?.agent_status === "approved";
-    const [customerView, setCustomerView] = useState(false);
+    // ?customer=1 (used by PhasePage) opens the customer view for an agent without the extra click.
+    const [customerView, setCustomerView] = useState(() => { try { return new URLSearchParams(window.location.search).get("customer") === "1"; } catch { return false; } });
     const openCustomerView = () => { setCustomerView(true); setMenuOpen(false); setPage("dashboard"); window.history.pushState({}, "", withBase("/dashboard")); };
     const isAdmin       = user?.role === "admin";
 
@@ -179,8 +180,10 @@ export default function App() {
     // leaving mid-checkout and losing their place. See logoWrap and the
     // hamburger button below.
     const isStorePage   = page === "store";
+    // Inside PhasePage (an iframe on this same site) the shell already provides the menu, so show only the page.
+    const isEmbed       = (() => { try { return window.self !== window.top; } catch { return true; } })() && page !== "store";
     const isBare        = page === "dashxera";           // admin console draws its own chrome
-    const hasChrome     = !isBare;
+    const hasChrome     = !isBare && !isEmbed;
     const hasRail       = hasChrome && !isStorePage;      // desktop sidebar
     const hasDock       = hasChrome && !isStorePage;      // phone/tablet bottom bar
     const [sheetOpen, setSheetOpen] = useState(false);
@@ -455,6 +458,15 @@ export default function App() {
             <div className="vy-app">
                 <div className="vy-aurora"><i /></div>
                 {renderPage()}
+            </div>
+        );
+    }
+
+    if (isEmbed) {
+        return (
+            <div className="vy-app">
+                <div className="vy-aurora"><i /></div>
+                <main className="vy-main">{renderPage()}</main>
             </div>
         );
     }
