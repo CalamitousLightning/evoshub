@@ -98,3 +98,7 @@
   .xx-chart { height: 400px; }
 }
 @media (prefers-reduced-motion: reduce) { .xx-meter i { transition: none; } }
+
+/* currency switch: prices are shown in GHS, USD or EUR; the exchange itself settles in GHS */
+.xx-curbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .84rem; color: var(--text-dim); }
+.xx-curbar .xx-seg button { padding: 6px 13px; }

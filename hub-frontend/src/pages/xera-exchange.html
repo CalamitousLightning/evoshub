@@ -25,6 +25,15 @@
 
   <p class="xx-note">This is the <b>internal</b> XERA exchange inside EVOS Hub. Prices here are an internal reference price, not an outside market price, and internal XERA is not an on-chain token.</p>
 
+  <div class="xx-curbar" id="xxCurBar" hidden>
+    <span>Show prices in</span>
+    <div class="xx-seg" id="xxCur" role="group" aria-label="Currency">
+      <button type="button" class="on" data-cur="GHS" aria-pressed="true">GHS</button>
+      <button type="button" data-cur="USD" aria-pressed="false">USD</button>
+      <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
+    </div>
+  </div>
+
   <div class="xx-grid">
     <div class="xx-col">
 
@@ -88,6 +97,7 @@
         <dl class="xx-sum">
           <div><dt id="xxSumLbl">You pay</dt><dd id="xxSumVal">GH₵ 0.00</dd></div>
           <div><dt>Price used</dt><dd id="xxSumPrice">—</dd></div>
+          <div id="xxSumGhsRow" hidden><dt>Settled in cedis</dt><dd id="xxSumGhs">—</dd></div>
         </dl>
 
         <div class="xx-allow" id="xxAllow">
@@ -115,6 +125,7 @@
     <p class="xx-empty-l" id="xxHistEmpty" hidden>No exchange activity yet.</p>
   </section>
 
+  <p class="xx-small" id="xxFxNote" hidden></p>
   <p class="xx-legal">The internal price can move with real activity on the exchange. It does not promise that XERA can be sold or withdrawn at that price, or at all, and it is not an outside market value.</p>
 </main>
 <script type="module" src="../js/xera-exchange.js"></script>

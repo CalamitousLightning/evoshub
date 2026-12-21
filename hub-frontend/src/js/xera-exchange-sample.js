@@ -47,6 +47,7 @@ export function sampleRequest(path) {
     { id: 'T2', type: 'buy', xera: 90, ghs: 0.97, price: 0.01079, status: 'completed', created_at: NOW - 3600 * 9 },
     { id: 'T3', type: 'sell', xera: 120, ghs: 1.28, price: 0.01067, status: 'completed', created_at: NOW - 86400 * 2 },
     { id: 'T4', type: 'buy', xera: 400, ghs: 4.18, price: 0.01046, status: 'completed', created_at: NOW - 86400 * 5 }] };
+  if (p.endsWith('/exchange/rates')) return { base: 'GHS', rates: { USD: 0.0905, EUR: 0.0771 }, suggested: 'GHS', updated_at: NOW };
   if (p.endsWith('/wallet')) return { balance: 1240.5 };
   return null;
 }
