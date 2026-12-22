@@ -312,6 +312,17 @@ async function withWalletRedirect(entry, fn, delayMs = 1500) {
     try { return await fn(); } finally { clearTimeout(timer); if (help) help.remove(); }
 }
 
+// A WalletConnect connection can look alive (the address is shown) while its session is gone: the wallet app was
+// closed, or the session expired. Its request() then throws "reading 'request'" every time, and trying again on the same
+// connection never helps. Clear it, so the next "Connect with wallet" starts a clean one.
+const DEAD_WALLET_MSG = 'Your wallet connection had expired, so it was cleared. Tap “Connect with wallet” again and approve in your wallet app.';
+async function clearDeadWalletConnection() {
+    try { await disconnectAppKit(); } catch (_e) { /* already gone */ }
+    state.provider = null; state.providerChainId = null;
+    try { renderNetworkBanner(); } catch (_e) { /* page not ready */ }
+}
+function sessionIsGone(pv) { return !!pv && typeof pv === 'object' && 'session' in pv && !pv.session; }
+
 function hexToInt(v) { return toChainNumber(v); }
 
 // For a WalletConnect/AppKit connection, AppKit's own live chain id is the source of truth.
@@ -925,6 +936,11 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     if (!provider || typeof provider.request !== 'function') {
         throw userError('Your wallet connection was lost while you were in your wallet app. Tap “Change wallet” and connect again.');
     }
+    if (entry.appkit && sessionIsGone(provider)) {
+        trace('The wallet session is gone (the connection is shown but has no session): clearing it');
+        await clearDeadWalletConnection();
+        throw userError(DEAD_WALLET_MSG);
+    }
     trace('Waiting for you to sign in your wallet app');
     // The sign-in request goes to the wallet app, but on a phone the wallet is not in front: bring it there, and
     // leave a button in case the phone blocks the automatic jump.
@@ -970,8 +986,14 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
             trace('Wallet connection object was stale, reconnecting and trying once more');
             nudgeAppKitConnection(); await waitForRelay(4000); await sleep(800);
             const live = liveWalletSession();
-            if (!live || !live.provider) throw userError('Your wallet connection was lost. Tap “Change wallet” and connect again.');
-            signature = await send(live.provider);
+            if (!live || !live.provider || sessionIsGone(live.provider)) { await clearDeadWalletConnection(); throw userError(DEAD_WALLET_MSG); }
+            try { signature = await send(live.provider); }
+            catch (err2) {
+                if (!(err2 instanceof TypeError)) throw err2;
+                trace('Still failing on the reconnected session: clearing it');
+                await clearDeadWalletConnection();
+                throw userError(DEAD_WALLET_MSG);
+            }
         }
     } finally { signInFlight = false; clearTimeout(openTimer); clearInterval(waitTick); }
     trace('Signed. Saving to your account');
