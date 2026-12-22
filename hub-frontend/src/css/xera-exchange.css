@@ -106,3 +106,4 @@
 /* inside the XERA app Trade tab: the app already has its own bar and back button */
 html.embed .xx-top .xx-back{display:none}
 html.embed .xx-body{padding-top:0}
+html.embed, html.embed .xx-body{overflow:hidden;background:transparent}
