@@ -102,6 +102,16 @@ async function loadOnchainGate() {
 }
 document.addEventListener('DOMContentLoaded', () => { applyOnchainGate(); loadOnchainGate(); });
 
+// The Trade tab shows the exchange page in a frame; the page reports its height so the frame fits it exactly.
+window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    const f = $('tradeFrame');
+    const d = e.data;
+    if (!f || e.source !== f.contentWindow || !d || d.type !== 'xera-exchange-height') return;
+    const h = Number(d.h);
+    if (h > 0 && h < 20000) f.style.height = Math.ceil(h) + 'px';
+});
+
 function switchTab(name) {
     if (name === 'trade') { const f = $('tradeFrame'); if (f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src); }
     if (name === 'chain' && !onchainEnabled) name = 'wallet';
@@ -118,6 +128,7 @@ function switchTab(name) {
 
 document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 document.querySelectorAll('[data-goto]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.goto)));
+document.querySelectorAll('.chip[data-goto]').forEach((chip) => chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchTab(chip.dataset.goto); } }));
 
 // ================= ACTIVITY =================
 

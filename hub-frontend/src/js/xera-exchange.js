@@ -268,3 +268,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !P
 initChart(); setChartType('candles');
 loadRates().then(() => { setCurrency(FX.cur, false, true); return loadAll(); });
 setInterval(() => { if (!document.hidden) loadAll(); }, 30000);
+
+// Inside the XERA app (Trade tab) the page runs in a frame. Tell the app how tall it is, so the frame grows to fit
+// and there is only one scrollbar. Same site only.
+if (window.self !== window.top) {
+  const wrap = document.querySelector('.xx-wrap');
+  const tell = () => { try { window.parent.postMessage({ type: 'xera-exchange-height', h: wrap.offsetHeight }, location.origin); } catch (_e) { /* not framed */ } };
+  if (wrap && 'ResizeObserver' in window) new ResizeObserver(tell).observe(wrap);
+  tell();
+}
