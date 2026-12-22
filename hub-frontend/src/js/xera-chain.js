@@ -900,6 +900,9 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
 
     // This address is already verified on the account (it signed in before). The connection is live again, which is
     // all a claim needs: asking for the sign-in a second time proves nothing new and is where a stale session got stuck.
+    // The saved-wallet list may not have loaded yet (it is only fetched when the wallet screen opens). Without it the
+    // check below cannot see that this address is already verified, and the wallet is asked to sign again.
+    if (!(state.wallets && state.wallets.BNB)) { await refreshWallets(); }
     const saved = state.wallets && state.wallets.BNB;
     if (saved && saved.verified && saved.address && String(saved.address).toLowerCase() === String(address).toLowerCase()) {
         trace(`${shorten(address)} is already verified on your account, no new signature needed`);
