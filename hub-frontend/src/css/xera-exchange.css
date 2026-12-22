@@ -102,3 +102,7 @@
 /* currency switch: prices are shown in GHS, USD or EUR; the exchange itself settles in GHS */
 .xx-curbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .84rem; color: var(--text-dim); }
 .xx-curbar .xx-seg button { padding: 6px 13px; }
+
+/* inside the XERA app Trade tab: the app already has its own bar and back button */
+html.embed .xx-top .xx-back{display:none}
+html.embed .xx-body{padding-top:0}

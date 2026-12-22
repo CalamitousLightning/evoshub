@@ -73,17 +73,17 @@ function isMiningLocked() { return !!$('walletView') && $('walletView').classLis
 // Master switch for the on-chain wallet screen: xera_chain_config.onchain_enabled, via GET /chain/config.
 // Stays false (screen closed, button hidden) until the server says true, and on any error.
 let onchainEnabled = false;
+// Moving XERA on-chain is paused while the in-app exchange opens. The server still decides; this only hides the buttons.
 function applyOnchainGate() {
     const btn = $('openChainClaim');
     if (btn) { btn.hidden = !onchainEnabled; btn.style.display = onchainEnabled ? '' : 'none'; }
-    // Withdraw chips (= the on-chain claim): SOON while the master switch is off, a link to the claim screen once it is on.
+    // Withdraw chips (= moving XERA on-chain): paused for now, so always SOON. Wallet linking is separate and stays on.
     document.querySelectorAll('[data-withdraw-chip]').forEach((chip) => {
         const soon = chip.querySelector('.soon');
-        if (soon) soon.hidden = onchainEnabled;
-        chip.style.cursor = onchainEnabled ? 'pointer' : '';
-        chip.onclick = onchainEnabled ? () => { window.location.href = '/xera-wallet.html'; } : null;
-        chip.onkeydown = onchainEnabled ? (e) => { if (e.key === 'Enter') window.location.href = '/xera-wallet.html'; } : null;
-        if (onchainEnabled) { chip.setAttribute('role', 'link'); chip.tabIndex = 0; } else { chip.removeAttribute('role'); chip.removeAttribute('tabindex'); }
+        if (soon) soon.hidden = false;
+        chip.style.cursor = '';
+        chip.onclick = null; chip.onkeydown = null;
+        chip.removeAttribute('role'); chip.removeAttribute('tabindex');
     });
     window.__xeraOnchainEnabled = onchainEnabled;
 }
@@ -103,6 +103,7 @@ async function loadOnchainGate() {
 document.addEventListener('DOMContentLoaded', () => { applyOnchainGate(); loadOnchainGate(); });
 
 function switchTab(name) {
+    if (name === 'trade') { const f = $('tradeFrame'); if (f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src); }
     if (name === 'chain' && !onchainEnabled) name = 'wallet';
     if (isMiningLocked() && !LOCK_FREE_TABS.includes(name)) name = 'mine';
     if (isGuest() && GATED_TABS[name]) { askSignIn(GATED_TABS[name]); return; }
