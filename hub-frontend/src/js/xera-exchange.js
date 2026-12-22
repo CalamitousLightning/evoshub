@@ -68,6 +68,8 @@ function renderStatus() {
   const label = { open: 'Open', maintenance: 'Maintenance', closed: 'Closed' }[s.status] || 'Closed';
   setPill(s.status, label);
   const c = $('xxClosed'); c.hidden = s.status === 'open';
+  // While the exchange runs in test mode the server says so in its message. Show it, so nobody thinks real money is involved.
+  if (!PREVIEW) { const t = $('xxSample'); const test = s.status === 'open' && /test/i.test(s.message || ''); t.hidden = !test; if (test) t.textContent = s.message; }
   if (s.status === 'maintenance') c.textContent = s.message || 'The exchange is in maintenance. Buying and selling are paused. Your balance and mining are not affected.';
   else if (s.status !== 'open') c.textContent = s.message || 'The exchange is temporarily closed. Your balance and mining are not affected.';
   const p = s.price || {};
@@ -161,6 +163,7 @@ function refreshTrade() {
   else if (amt <= 0) { ok = false; }
   else if (buy && s.daily && amt > s.daily.remaining_xera) { ok = false; msg = 'That is more than your remaining allowance of ' + fmt(s.daily.remaining_xera) + ' XERA today.'; }
   else if (!buy && S.bal != null && amt > S.bal) { ok = false; msg = 'You only have ' + fmt(S.bal, 2) + ' XERA.'; }
+  if (!msg && S.flash) msg = S.flash;   // a result message stays until the next change, even after the data reloads
   const m = $('xxMsg'); m.hidden = !msg; m.textContent = msg;
   go.disabled = !ok && signedIn();
 }
@@ -172,8 +175,14 @@ async function submit() {
   const r = await api('/api/xera/exchange/' + S.side, { method: 'POST', body });
   m.hidden = false;
   if (r.preview) m.textContent = 'This is a preview, so no trade was made.';
-  else if (r.ok) { m.textContent = 'Done. Your balance and activity are updating.'; $('xxAmt').value = ''; await loadAll(); }
-  else m.textContent = (r.data && (r.data.detail || r.data.message)) || (r.status === 404 ? 'The exchange is not open yet.' : 'Could not complete the trade. Nothing was charged. Please try again.');
+  else if (r.ok && r.data && r.data.payment_url) { m.textContent = 'Taking you to the payment page (test mode)…'; location.href = r.data.payment_url; return; }
+  else if (r.ok) {
+    const d = r.data || {};
+    m.textContent = d.message || (d.duplicate ? 'This trade was already placed. Your balance and activity are updating.' : d.simulated ? 'Done in test mode. No real money was used.' : 'Done. Your balance and activity are updating.');
+    S.flash = m.textContent; $('xxAmt').value = ''; await loadAll();
+  }
+  else if (r.status === 401) m.textContent = 'Your session has ended. Please sign in again from the XERA app.';
+  else m.textContent = (r.data && typeof r.data.detail === 'string' && r.data.detail || r.data && r.data.message) || (r.status === 404 ? 'The exchange is not open yet.' : 'Could not complete the trade. Nothing was charged. Please try again.');
   refreshTrade();
 }
 
@@ -185,13 +194,16 @@ async function loadAccount() {
   $('xxBal').textContent = S.bal != null ? fmt(S.bal, 2) + ' XERA' : '—';
   renderHist(t.ok && t.data && Array.isArray(t.data.trades) ? t.data.trades : []);
 }
+// The server sends an ISO time string; the sample data uses unix seconds. Accept both.
+function when(v) { return typeof v === 'number' ? new Date(v * 1000) : new Date(v); }
+const STATUS_WORD = { completed: 'completed', pending: 'waiting for payment', failed: 'failed', expired: 'expired', cancelled: 'cancelled' };
 function renderHist(list) {
   const ul = $('xxHist'); ul.textContent = '';
   $('xxHistEmpty').hidden = list.length > 0;
   list.forEach((x) => {
     const li = document.createElement('li'), a = document.createElement('div'), b = document.createElement('div');
     const t = document.createElement('b'); t.className = x.type === 'buy' ? 't-buy' : 't-sell'; t.textContent = (x.type === 'buy' ? 'Bought ' : 'Sold ') + fmt(x.xera, 2) + ' XERA';
-    const d = document.createElement('small'); d.textContent = new Date(x.created_at * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + x.status;
+    const d = document.createElement('small'); d.textContent = when(x.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + (STATUS_WORD[x.status] || x.status);
     a.append(t, document.createElement('br'), d);
     b.className = 'r'; b.textContent = ghs(x.ghs); const p = document.createElement('small'); p.textContent = price(x.price); b.append(document.createElement('br'), p);
     li.append(a, b); ul.appendChild(li);
@@ -247,10 +259,12 @@ $('xxChips').addEventListener('click', (e) => {
     : Number(b.dataset.q);
   $('xxAmt').value = v ? String(v) : ''; refreshTrade();
 });
-$('xxAmt').addEventListener('input', refreshTrade);
+$('xxAmt').addEventListener('input', () => { S.flash = ''; refreshTrade(); });
 $('xxGo').addEventListener('click', submit);
 
 if (PREVIEW) $('xxSample').hidden = false;
+// Coming back from the payment page (or another tab): re-check the status, balance and activity.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !PREVIEW && S.st) loadAll(); });
 initChart(); setChartType('candles');
 loadRates().then(() => { setCurrency(FX.cur, false, true); return loadAll(); });
 setInterval(() => { if (!document.hidden) loadAll(); }, 30000);
