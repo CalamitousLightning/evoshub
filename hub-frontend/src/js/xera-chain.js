@@ -190,6 +190,32 @@ function confirmManualWithdraw(wallet, amountText) {
 
 function setError(msg) {
     $('chainWalletError').textContent = msg || '';
+    renderSteps();
+}
+
+// The three-step list above the wallet card: 1 connect, 2 sign to verify, 3 add the XERA token to the wallet.
+// It only reads state the page already has, so it never changes what the buttons do.
+const STEP_TEXT = [
+    ['Connect your wallet', 'Pick your wallet app and share your address.'],
+    ['Sign to verify', 'Approve one request in your wallet. It proves the address is yours and costs nothing.'],
+    ['Add XERA to your wallet', 'Shows your XERA in the wallet app. Optional.'],
+];
+function renderSteps() {
+    const ol = $('chainSteps');
+    if (!ol) return;
+    const w = state.wallets.BNB, busy = state.busy.BNB;
+    const failed = !!($('chainWalletError') && $('chainWalletError').textContent.trim());
+    const verified = !!(w && w.verified);
+    let cur = verified ? 2 : (w || state.linkStage === 'sign') ? 1 : 0;
+    const rows = STEP_TEXT.map(([title, sub], i) => {
+        let st = i < cur ? 'done' : i > cur ? 'todo' : (failed ? 'failed' : busy ? 'doing' : 'next');
+        if (i === 2 && verified) st = 'ready';
+        const label = { done: 'Done', doing: 'Working…', failed: 'Did not work. Tap Connect with wallet to try again.', ready: 'Ready', next: 'Next', todo: '' }[st];
+        return h('li', { class: `chain-step is-${st}` },
+            h('span', { class: 'chain-step-dot', text: st === 'done' ? '✓' : String(i + 1) }),
+            h('div', { class: 'chain-step-body' }, h('b', { text: title }), h('span', { text: sub }), label ? h('em', { text: label }) : null));
+    });
+    ol.replaceChildren(...rows);
 }
 function setNotice(msg) {
     const el = $('chainWalletNotice');
@@ -209,6 +235,7 @@ const state = {
     providerChainId: null,                // wallet's current chain id (number) or null
     pickerOpen: false,
     pendingTonNonce: null,
+    linkStage: null,                      // 'sign' once the wallet is connected and we are asking it to sign (drives the step list)
 };
 
 // Explorer links follow the CONFIGURED network, not a hard-coded testnet.
@@ -311,6 +338,17 @@ async function withWalletRedirect(entry, fn, delayMs = 1500) {
     if (help) noticeEl.append(help);
     try { return await fn(); } finally { clearTimeout(timer); if (help) help.remove(); }
 }
+
+// A WalletConnect connection can look alive (the address is shown) while its session is gone: the wallet app was
+// closed, or the session expired. Its request() then throws "reading 'request'" every time, and trying again on the same
+// connection never helps. Clear it, so the next "Connect with wallet" starts a clean one.
+const DEAD_WALLET_MSG = 'Your wallet connection had expired, so it was cleared. Tap “Connect with wallet” again and approve in your wallet app.';
+async function clearDeadWalletConnection() {
+    try { await disconnectAppKit(); } catch (_e) { /* already gone */ }
+    state.provider = null; state.providerChainId = null;
+    try { renderNetworkBanner(); } catch (_e) { /* page not ready */ }
+}
+function sessionIsGone(pv) { return !!pv && typeof pv === 'object' && 'session' in pv && !pv.session; }
 
 function hexToInt(v) { return toChainNumber(v); }
 
@@ -541,6 +579,7 @@ function manualWaitNote(w) {
 }
 
 function renderWalletCard(chain) {
+    if (chain === 'BNB') renderSteps();
     const card = $(`chainWalletCard${chain}`);
     if (!card) return;
     const w = state.wallets[chain];
@@ -670,6 +709,7 @@ async function removeWallet(chain, connected) {
 // ---------------------------------------------------------------- BNB: connect with a browser wallet
 
 async function connectBnbWallet() {
+    state.linkStage = null;
     clearMessages();
     state.pickerOpen = false;
     setBusy('BNB', true);
@@ -913,6 +953,7 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     // Linking proves ownership of the ADDRESS by signing a message — it moves no
     // funds and doesn't depend on the network, so a wrong network doesn't block it.
     // (It does block settling a claim; see settleClaim.)
+    state.linkStage = 'sign'; renderSteps();
     trace(`Asking the server for a sign-in code for ${shorten(address)}`);
     const nonceRes = await req(PFX + '/wallet/link/nonce', { method: 'POST', body: JSON.stringify({ chain: 'BNB', address }) });
     if (signInFlight) throw userError('A sign-in request is already waiting in your wallet app. Open your wallet and approve it.');
@@ -924,6 +965,11 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     }
     if (!provider || typeof provider.request !== 'function') {
         throw userError('Your wallet connection was lost while you were in your wallet app. Tap “Change wallet” and connect again.');
+    }
+    if (entry.appkit && sessionIsGone(provider)) {
+        trace('The wallet session is gone (the connection is shown but has no session): clearing it');
+        await clearDeadWalletConnection();
+        throw userError(DEAD_WALLET_MSG);
     }
     trace('Waiting for you to sign in your wallet app');
     // The sign-in request goes to the wallet app, but on a phone the wallet is not in front: bring it there, and
@@ -970,8 +1016,14 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
             trace('Wallet connection object was stale, reconnecting and trying once more');
             nudgeAppKitConnection(); await waitForRelay(4000); await sleep(800);
             const live = liveWalletSession();
-            if (!live || !live.provider) throw userError('Your wallet connection was lost. Tap “Change wallet” and connect again.');
-            signature = await send(live.provider);
+            if (!live || !live.provider || sessionIsGone(live.provider)) { await clearDeadWalletConnection(); throw userError(DEAD_WALLET_MSG); }
+            try { signature = await send(live.provider); }
+            catch (err2) {
+                if (!(err2 instanceof TypeError)) throw err2;
+                trace('Still failing on the reconnected session: clearing it');
+                await clearDeadWalletConnection();
+                throw userError(DEAD_WALLET_MSG);
+            }
         }
     } finally { signInFlight = false; clearTimeout(openTimer); clearInterval(waitTick); }
     trace('Signed. Saving to your account');

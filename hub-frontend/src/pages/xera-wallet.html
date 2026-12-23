@@ -30,18 +30,15 @@
   </div>
   <div class="xera-hero">
     <img src="/assets/images/xera-backgrounds/xera-blockchain.jpg" alt="" width="1200" height="600" decoding="async" fetchpriority="high">
-    <div class="xera-hero-tx"><b>Move to your wallet</b><span>Pure XERA becomes on-chain XERA on BNB Smart Chain.</span></div>
+    <div class="xera-hero-tx"><b>Your wallet</b><span>Link and verify your BNB Smart Chain wallet.</span></div>
   </div>
-  <p class="wallet-box">This is one-way. On-chain XERA can't come back into the app.</p>
-  <p class="wallet-box" id="walletClosed" hidden>On-chain claiming is not open yet. <a href="/xera">Back to XERA</a></p>
-  <p class="wallet-box" id="walletReadyNote" hidden>You may need to finish verification and the one-time fee first. <a href="/xera">Open XERA</a></p>
+    <p class="wallet-box" id="walletClosed" hidden>On-chain claiming is not open yet. <a href="/xera">Back to XERA</a></p>
+  <p class="wallet-box" id="walletReadyNote" hidden>Moving XERA to your wallet is paused while the in-app exchange opens. <a href="/xera">Back to XERA</a></p>
 
   <button type="button" data-goto="chain" id="openChain" hidden></button>
 
   <section class="tab-panel active" data-panel="chain">
-          <div class="section-title">Your wallet</div>
-          <p style="font-size:.8rem;color:var(--text-secondary)">Link and verify your BNB wallet here. <b>Moving XERA to your wallet is paused</b> while the in-app exchange opens.</p>
-
+                    <ol class="chain-steps" id="chainSteps" aria-label="Wallet steps"></ol>
           <div class="section-title" style="margin-top:18px">Wallets</div>
           <div id="chainNetworkBanner" class="chain-network" hidden></div>
           <div id="chainWalletCardBNB" class="chain-wallet-card" data-chain="BNB"></div>
