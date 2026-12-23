@@ -331,7 +331,9 @@ export default function DashXera() {
         method: "POST",
         body: JSON.stringify({ force: false, provider }),
       });
-      if (res.outcome === "success") {
+      if (res.queued) {
+        flash(res.message);
+      } else if (res.outcome === "success") {
         flash(`Order ${orderId} dispatched via ${res.provider} — ${res.provider_ref}`);
         setProviderChoice((prev) => {
           const next = { ...prev };
@@ -361,8 +363,12 @@ export default function DashXera() {
           provider: bulkProvider || undefined,
         }),
       });
-      const parts = Object.entries(res.summary || {}).map(([k, v]) => `${v} ${k}`);
-      flash(`${selected.length} orders: ${parts.join(", ")}`);
+      if (res.queued) {
+        flash(res.message);
+      } else {
+        const parts = Object.entries(res.summary || {}).map(([k, v]) => `${v} ${k}`);
+        flash(`${selected.length} orders: ${parts.join(", ")}`);
+      }
       setSelected([]);
       setBulkProvider("");
       await load(true);
