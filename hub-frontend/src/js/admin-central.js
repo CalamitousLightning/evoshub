@@ -27,7 +27,7 @@ const can = (p) => me && me.permissions.includes(p)
 const AREA_GROUPS = [
   ['Operations', [
     ['hub_admin', 'Original Admin Console', '/phasepage'],
-    ['evosdata', 'Evosdata (DashXERA)', 'https://evosdata.xyz/dashxera'],
+    ['evosdata', 'Evosdata (DashXERA)', '/evosdata/dashxera'],
     ['xera', 'XERA administration', '/admin-xera-wallet.html'],
   ]],
   ['Platform', [

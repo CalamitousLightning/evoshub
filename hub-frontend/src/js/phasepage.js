@@ -186,7 +186,7 @@ $('ppLogin').addEventListener('submit', async (e) => {
     }
     let data = {}
     try { data = await res.json() } catch (x) { return showGate('Unexpected response from the server. Please try again.') }
-    if (data.status === 'ok' && data.token) { setToken(data.token); $('ppPw').value = ''; return boot() }
+    if (data.status === 'ok' && data.token) { setToken(data.token); $('ppPw').value = ''; if (await routeAfterLogin(data)) return; return boot() }
     if (data.status === 'not_authorized') return showGate("This account doesn't have admin access.")
     showGate('Incorrect email or password.')
   } catch (x) {
@@ -197,6 +197,45 @@ $('ppLogin').addEventListener('submit', async (e) => {
 })
 
 $('ppOut').addEventListener('click', () => { clearToken(); $('ppFrame').removeAttribute('src'); showGate('') })
+
+
+/* ---------------- where each role lands after sign-in ----------------
+   Only right after typing the password. A link with #something or ?next= opens exactly where it points,
+   and an admin who is already signed in can still browse PhasePage. The server decides what anyone may do;
+   this only picks the first page. */
+const CENTRAL = '/admin-central.html'
+const DASHXERA = '/evosdata/dashxera'
+async function myRoles(t) {
+  try {
+    const r = await fetch(`${API_BASE}/api/admin/central/me`, { headers: { Authorization: `Bearer ${t}` } })
+    return r.ok ? await r.json() : null
+  } catch (x) { return null }
+}
+function landingFor(me) {
+  if (!me) return null
+  const roles = me.roles || []
+  if (me.owner) return CENTRAL
+  if (roles.includes('legacy_admin')) return null                 // Admin (PhasePage): stay here
+  if (roles.includes('dashxera_admin')) return DASHXERA
+  return roles.length ? CENTRAL : null
+}
+async function routeAfterLogin(data) {
+  if (location.hash || new URLSearchParams(location.search).get('next')) return false
+  const me = await myRoles(data.token)
+  const to = landingFor(me)
+  if (!to) return false
+  if (to === DASHXERA) {
+    // DashXERA keeps its own copy of the sign-in under its own names; same website, so hand it over.
+    try { sessionStorage.setItem('dashxeraToken', data.token); sessionStorage.setItem('dashxeraUser', JSON.stringify(data.user || {})) } catch (x) { /* ignore */ }
+  }
+  location.assign(to)
+  return true
+}
+async function showCentralLink(t) {
+  const me = await myRoles(t)
+  const link = $('ppCentral')
+  if (link && me && (me.owner || (me.roles || []).length)) link.hidden = false
+}
 
 /* ---------------- start ---------------- */
 function startId() {
@@ -217,6 +256,7 @@ async function boot() {
     who.append(el('b', '', u.display_name || u.username || u.email || 'Admin'), el('span', '', 'Admin access'))
   } catch (x) { return showGate("Couldn't reach the server. Check your connection and try again.") }
   $('ppGate').hidden = true; $('ppApp').hidden = false
+  showCentralLink(t)
   if (!$('ppNav').children.length) { buildNav(); renderHome() }
   open(startId())
 }
