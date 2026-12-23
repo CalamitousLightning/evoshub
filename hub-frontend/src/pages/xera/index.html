@@ -163,7 +163,14 @@
 
           <div class="dash-grid" id="dashGrid">
 
-            <div id="readinessCards" class="readiness-cards" hidden>
+            <div id="readinessCards" class="readiness-cards acct-folder" hidden>
+              <button type="button" class="acct-head" id="acctHead" aria-expanded="false" aria-controls="acctList">
+                <span class="acct-title">Account</span>
+                <span class="acct-dots" aria-hidden="true"><i data-for="notifCard"></i><i data-for="kycCard"></i><i data-for="feeCard"></i><i data-for="hashCard"></i></span>
+                <span class="acct-sum" id="acctSum">Notifications, verification, fee, hashrate</span>
+                <span class="acct-chev" aria-hidden="true">&rsaquo;</span>
+              </button>
+              <div class="acct-list" id="acctList" hidden>
               <button type="button" class="mini-card sq-card rd-status-card" id="notifCard" data-goto="notifications" data-tone="neutral" aria-label="Notifications. Open notifications page">
                 <div class="sq-head"><span class="sq-title">Notifications</span><span class="sq-chev" aria-hidden="true">&rsaquo;</span></div>
                 <div class="sq-body">
@@ -205,6 +212,7 @@
                 </div>
                 <div class="sq-hint" id="hashHint">Tap to see plans</div>
               </button>
+              </div>
             </div>
           </div>
 
@@ -820,6 +828,7 @@
 <script src="../../js/xera.js" type="module"></script>
 <script src="../../js/xera-chain.js" type="module"></script>
 <script src="../../js/xera-id.js" type="module"></script>
+<script src="../../js/xera-account-folder.js" type="module"></script>
 <script src="../../js/install-fab.js" type="module"></script>
 <script src="/hub-back.js" defer></script>
 <script src="/socials.js" defer></script>
