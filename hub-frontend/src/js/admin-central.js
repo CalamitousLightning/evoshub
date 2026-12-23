@@ -49,14 +49,44 @@ function tabs() {
   if (!t.some(([id]) => id === tab)) tab = 'overview'
 }
 
-function overview() {
-  const cards = AREAS.filter(([p]) => levelOf(p) !== 'none').map(([p, name, href]) => {
+const initial = (t) => esc((t || '?').trim().charAt(0).toUpperCase() || '?')
+const PILL = { pending: 'wait', pending_review: 'wait', approved: 'good', executed: 'good', auto_approved: 'good', rejected: 'bad', revoked: 'bad', suspended: 'bad', failed: 'bad', cancelled: 'bad' }
+const pill = (status) => `<span class="ac-pill ${PILL[status] || ''}">${esc(String(status).replace(/_/g, ' '))}</span>`
+const ago = (d) => new Date(d).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+async function stats() {
+  const out = []
+  const tryGet = async (fn) => { try { return await fn() } catch (e) { return null } }
+  if (can('admin:approvals:view')) {
+    const r = await tryGet(() => api('/approvals?status=pending'))
+    if (r) out.push([r.requests.length, 'Waiting for approval', r.requests.length > 0])
+  }
+  if (can('developers:submissions:view')) {
+    const r = await tryGet(() => devApi('?status=pending_review'))
+    if (r) out.push([r.submissions.length, 'Projects to review', r.submissions.length > 0])
+  }
+  if (can('admin:users:view')) {
+    const r = await tryGet(() => api('/users'))
+    if (r) out.push([r.users.length, 'Admins', false])
+  }
+  return out.map(([n, l, hot]) => `<div class="ac-stat${hot ? ' hot' : ''}"><b>${n}</b><span>${l}</span></div>`).join('')
+}
+
+async function overview() {
+  const rows = AREAS.filter(([p]) => levelOf(p) !== 'none').map(([p, name, href]) => {
     const lv = levelOf(p)
-    const badge = `<span class="ac-badge ${lv}">${lv === 'manage' ? 'MANAGE' : 'VIEW ONLY'}</span>`
-    const inner = `<b>${esc(name)}</b>${badge}`
-    return href ? `<a class="ac-card" href="${esc(href)}" ${href.startsWith('#') ? 'data-goto="' + href.slice(1) + '"' : ''}>${inner}</a>` : `<div class="ac-card">${inner}<span class="ac-meta">Opens when this area is ready.</span></div>`
+    const badge = `<span class="ac-badge ${lv}">${lv === 'manage' ? 'Manage' : 'View only'}</span>`
+    const sub = href ? 'Open' : 'Not ready yet'
+    const inner = `<span class="ac-ava">${initial(name)}</span><span class="ac-dash-t"><b>${esc(name)}</b><small>${sub}</small></span>${badge}`
+    return href
+      ? `<a class="ac-dash" href="${esc(href)}" ${href.startsWith('#') ? 'data-goto="' + href.slice(1) + '"' : ''}>${inner}</a>`
+      : `<div class="ac-dash off">${inner}</div>`
   })
-  $('acBody').innerHTML = cards.length ? `<div class="ac-grid">${cards.join('')}</div>` : '<div class="ac-box">You are signed in, but no administration area has been assigned to you yet. Ask the owner.</div>'
+  if (!rows.length) { $('acBody').innerHTML = '<div class="ac-box">You are signed in, but no administration area has been assigned to you yet. Ask the owner.</div>'; return }
+  $('acBody').innerHTML = `<div class="ac-stats" id="acStats"></div><h2 class="ac-h">Dashboards</h2><div class="ac-list">${rows.join('')}</div>`
+  const html = await stats()
+  const box = $('acStats')
+  if (box) box.innerHTML = html
 }
 
 async function approvals() {
@@ -65,13 +95,13 @@ async function approvals() {
   const { requests } = await api('/approvals')
   const rows = requests.map((r) => {
     const open = r.status === 'pending'
-    const when = r.auto_approve_at ? `Runs by itself at ${new Date(r.auto_approve_at).toLocaleString()} unless rejected` : 'Waits for the owner. It never runs by itself.'
+    const when = r.auto_approve_at ? `Runs by itself ${ago(r.auto_approve_at)} unless you reject it` : 'Waits for you. It never runs by itself.'
     const acts = open && me.owner ? `<div class="ac-actions"><button class="ac-btn" data-decide="${r.id}" data-yes="1">Approve</button><button class="ac-btn no" data-decide="${r.id}">Reject</button></div>` : ''
-    return `<div class="ac-row"><b>${esc(r.action_type)} <span class="ac-meta">#${r.id} · ${esc(r.status)}</span></b>
-      <span class="ac-meta">By admin ${r.submitted_by} · ${new Date(r.submitted_at).toLocaleString()}</span>
-      <span class="ac-meta">${open ? esc(when) : ''}</span><span class="ac-meta">${esc(JSON.stringify(r.payload))}</span>${acts}</div>`
+    return `<article class="ac-item"><div class="ac-item-h"><b>${esc(r.action_type.replace(/[._]/g, ' '))}</b>${pill(r.status)}</div>
+      <span class="ac-meta">#${r.id} · sent by admin ${r.submitted_by} · ${ago(r.submitted_at)}</span>
+      ${open ? `<span class="ac-meta">${esc(when)}</span>` : ''}<code class="ac-code">${esc(JSON.stringify(r.payload))}</code>${acts}</article>`
   })
-  body.innerHTML = `<div class="ac-box">${rows.join('') || 'No requests yet.'}</div>`
+  body.innerHTML = rows.join('') || '<div class="ac-box">No requests yet.</div>'
 }
 
 async function developers() {
@@ -84,16 +114,16 @@ async function developers() {
     const acts = canReview && s.status === 'pending_review' ? `<div class="ac-actions">
         <button class="ac-btn" data-rev="${s.id}" data-d="recommend_approve">Recommend approve</button>
         <button class="ac-btn no" data-rev="${s.id}" data-d="recommend_reject">Recommend reject</button>
-        <button class="ac-btn" data-rev="${s.id}" data-d="request_changes">Ask for changes</button>
+        <button class="ac-btn ghost" data-rev="${s.id}" data-d="request_changes">Ask for changes</button>
         <button class="ac-btn" data-final="developers.approve" data-sid="${s.id}">Send for final approval</button>
         <button class="ac-btn no" data-final="developers.reject" data-sid="${s.id}">Send for final rejection</button></div>` : ''
     const ownerActs = s.status === 'approved' && canReview ? `<div class="ac-actions"><button class="ac-btn no" data-final="developers.suspend" data-sid="${s.id}">Request suspend</button><button class="ac-btn no" data-final="developers.revoke" data-sid="${s.id}">Request revoke</button></div>` : ''
     const who = s.developer_name ? `${esc(s.developer_name)} · ${esc(s.contact_email)}` : '<span class="ac-view-only">Contact details hidden</span>'
-    return `<div class="ac-row"><b>${esc(s.project_name)} <span class="ac-meta">${esc(s.domain)} · ${esc(s.status.replace(/_/g, ' '))}</span></b>
-      <span class="ac-meta">${who}</span><span>${esc(s.description)}</span>
-      <span class="ac-meta">Wants: ${esc((s.requested_permissions || []).join(', ') || 'nothing listed')}</span>${rv ? `<span class="ac-meta">Review: ${rv}</span>` : ''}${acts}${ownerActs}</div>`
+    return `<article class="ac-item"><div class="ac-item-h"><b>${esc(s.project_name)}</b>${pill(s.status)}</div>
+      <span class="ac-meta">${esc(s.domain)} · ${who}</span><p class="ac-text">${esc(s.description)}</p>
+      <span class="ac-meta">Wants: ${esc((s.requested_permissions || []).join(', ') || 'nothing listed')}</span>${rv ? `<span class="ac-meta">Review: ${rv}</span>` : ''}${acts}${ownerActs}</article>`
   })
-  body.innerHTML = `${canReview ? '' : '<p class="ac-view-only">VIEW ONLY</p>'}<div class="ac-box">${rows.join('') || 'No submissions yet.'}</div>`
+  body.innerHTML = `${canReview ? '' : '<p class="ac-view-only">View only</p>'}${rows.join('') || '<div class="ac-box">No submissions yet.</div>'}`
 }
 
 let allRoles = []
@@ -107,7 +137,9 @@ function personRow(u) {
   const picker = me.owner && !isMe ? `<form class="ac-form"><input type="hidden" name="username" value="${esc(u.username)}">
       <label>Role<select name="role"><option value="">Choose a role…</option>${options}<option value="none">Remove admin access</option></select></label>
       <button class="ac-btn" data-act="assign">Save</button></form>` : ''
-  return `<div class="ac-row"><b>${esc(u.full_name || 'No name set')} <span class="ac-meta">@${esc(u.username)}</span></b>
+  const name = u.full_name || 'No name set'
+  return `<div class="ac-person"><div class="ac-person-h"><span class="ac-ava">${initial(u.full_name || u.username)}</span>
+    <span class="ac-dash-t"><b>${esc(name)}</b><small>@${esc(u.username)}</small></span></div>
     ${u.roles ? `<span class="ac-meta">Now: ${esc(u.roles.map(roleName).join(', ') || 'no role')}</span>` : ''}${picker}</div>`
 }
 
@@ -116,10 +148,10 @@ async function people() {
   body.innerHTML = '<p class="ac-meta">Loading…</p>'
   const [{ users }, { roles }] = await Promise.all([api('/users'), api('/roles')])
   allRoles = roles
-  const search = me.owner ? `<div class="ac-box"><b>Add someone</b><form class="ac-form">
+  const search = me.owner ? `<div class="ac-box"><h2 class="ac-h in">Add someone</h2><form class="ac-form">
       <label>Name or username<input name="q" autocapitalize="none" autocomplete="off" required></label>
-      <button class="ac-btn" data-act="search">Search</button></form><div id="acFound"></div></div>` : '<p class="ac-view-only">VIEW ONLY. Only the owner can change access.</p>'
-  body.innerHTML = `${search}<div class="ac-box" style="margin-top:12px"><b>Current admins</b>${users.map(personRow).join('') || '<p>No admins yet.</p>'}</div>`
+      <button class="ac-btn" data-act="search">Search</button></form><div id="acFound"></div></div>` : '<p class="ac-view-only">View only. Only the owner can change access.</p>'
+  body.innerHTML = `${search}<div class="ac-box" style="margin-top:12px"><h2 class="ac-h in">Current admins</h2>${users.map(personRow).join('') || '<p>No admins yet.</p>'}</div>`
 }
 
 async function audit() {
@@ -140,7 +172,7 @@ async function render() {
   tabs()
   msg('')
   try {
-    if (tab === 'overview') overview()
+    if (tab === 'overview') await overview()
     else if (tab === 'approvals') await approvals()
     else if (tab === 'developers') await developers()
     else if (tab === 'people') await people()
@@ -191,7 +223,7 @@ document.addEventListener('submit', (e) => e.preventDefault())
   if (!token()) { $('acWho').textContent = 'You are not signed in.'; $('acBody').innerHTML = '<div class="ac-box"><a href="/phasepage">Sign in to the admin console</a>, then come back here.</div>'; return }
   try {
     me = await api('/me')
-    $('acWho').textContent = me.owner ? 'Signed in as Owner' : `Signed in. Roles: ${me.roles.join(', ') || 'none assigned yet'}`
+    $('acWho').textContent = me.owner ? 'Signed in as Owner' : `Signed in as ${me.roles.map((r) => (r === 'legacy_admin' ? 'Admin (PhasePage)' : r.replace(/_/g, ' '))).join(', ') || 'admin, no role yet'}`
     if (!me.owner && can('reports:summary:view') && !can('admin:dashboard:view')) tab = 'summary'
     render()
   } catch (e) { $('acWho').textContent = 'Access denied'; msg(e.message) }
