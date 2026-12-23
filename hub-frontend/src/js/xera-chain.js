@@ -800,6 +800,13 @@ function offerFinishLink(restored) {
         b.disabled = true; clearMessages(); clearLinkPending(); setBusy('BNB', true);
         try {
             const now = (await restoredAppKitProvider(state.network && state.network.chain_id, 4000)) || restored;     // fresh, not the one saved earlier
+            const found = recoverSignature(now.provider);
+            if (found) {
+                await req(PFX + '/wallet/link/verify', { method: 'POST', body: JSON.stringify({ chain: 'BNB', ...found }) });
+                trace('Saved: wallet verified (from the answer your wallet sent earlier)');
+                clearNonce(); clearLinkPending(); setNotice('BNB wallet connected and verified.');
+                return;
+            }
             await linkWithProvider({ info: { uuid: 'appkit', name: 'WalletConnect', icon: '' }, provider: now.provider, appkit: true, chainId: now.chainId }, now.address, now.chainId);
         }
         catch (err) { setError(userMessage(err, 'Could not finish connecting your wallet. Tap “Change wallet” and try again.')); }
@@ -865,6 +872,19 @@ async function resumePendingBnbLink() {
             if (same(state.wallets.BNB)) { clearLinkPending(); return; }
         }
         if (!linkPendingFresh()) return;
+        const found = recoverSignature(restored.provider);
+        if (found) {
+            setBusy('BNB', true); setNotice('Finishing connecting your wallet…');
+            try {
+                await req(PFX + '/wallet/link/verify', { method: 'POST', body: JSON.stringify({ chain: 'BNB', ...found }) });
+                trace('Saved: wallet verified (from the answer your wallet sent earlier)');
+                setNotice('BNB wallet connected and verified.');
+                clearLinkPending(); clearNonce();
+                return;
+            } catch (err) {
+                trace('The saved answer was not accepted: ' + ((err && err.message) || err));
+            } finally { state.busy.BNB = false; await refreshWallets(); }
+        }
         if (!autoAlreadyTried()) {
             markAutoTried();
             trace('Asking your wallet to sign to finish the link');
@@ -956,6 +976,7 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     state.linkStage = 'sign'; renderSteps();
     trace(`Asking the server for a sign-in code for ${shorten(address)}`);
     const nonceRes = await req(PFX + '/wallet/link/nonce', { method: 'POST', body: JSON.stringify({ chain: 'BNB', address }) });
+    rememberNonce({ address: nonceRes.address || address, nonce: nonceRes.nonce, hex: utf8ToHex(nonceRes.message_to_sign) });
     if (signInFlight) throw userError('A sign-in request is already waiting in your wallet app. Open your wallet and approve it.');
     if (entry.appkit) {                                    // use the connection as it is NOW, and make sure it is up
         const live = liveWalletSession();
@@ -1032,6 +1053,7 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
         await req(PFX + '/wallet/link/verify', { method: 'POST', body: JSON.stringify({ chain: 'BNB', address: nonceRes.address || address, nonce: nonceRes.nonce, signature }) });
     } finally { clearStash(); }
     trace('Saved: wallet verified');
+    clearNonce();
     setNotice('BNB wallet connected and verified.');
 }
 
@@ -1137,6 +1159,36 @@ const LINK_SIG_KEY = 'xera_bnb_link_sig';
 function stashSignature(o) { try { localStorage.setItem(LINK_SIG_KEY, JSON.stringify({ ...o, t: Date.now() })); } catch (_e) { /* ignore */ } }
 function readStash() { try { const o = JSON.parse(localStorage.getItem(LINK_SIG_KEY) || 'null'); return o && Date.now() - o.t < 4 * 60 * 1000 ? o : null; } catch (_e) { return null; } }
 function clearStash() { try { localStorage.removeItem(LINK_SIG_KEY); } catch (_e) { /* ignore */ } }
+
+// The wallet may answer a sign-in request after the page that sent it is gone (a phone often reloads the page while
+// the wallet app is in front). The answer still reaches the new page's WalletConnect history. Remember what we asked,
+// so the new page can find the signature there instead of asking the user to approve again.
+const LINK_NONCE_KEY = 'xera_bnb_link_nonce';
+function rememberNonce(o) { try { localStorage.setItem(LINK_NONCE_KEY, JSON.stringify({ ...o, t: Date.now() })); } catch (_e) { /* ignore */ } }
+function readNonce() { try { const o = JSON.parse(localStorage.getItem(LINK_NONCE_KEY) || 'null'); return o && Date.now() - o.t < 10 * 60 * 1000 ? o : null; } catch (_e) { return null; } }
+function clearNonce() { try { localStorage.removeItem(LINK_NONCE_KEY); } catch (_e) { /* ignore */ } }
+function recoverSignature(provider) {
+    const asked = readNonce();
+    if (!asked) { trace('No saved sign-in request to look for'); return null; }
+    let records = [];
+    try {
+        const hist = provider && provider.client && provider.client.core && provider.client.core.history;
+        records = hist && Array.isArray(hist.values) ? hist.values : [];
+    } catch (_e) { records = []; }
+    for (const r of records) {
+        const inner = r && r.request && r.request.params && r.request.params.request;
+        if (!inner || inner.method !== 'personal_sign' || !Array.isArray(inner.params) || inner.params[0] !== asked.hex) continue;
+        const res = r.response && (r.response.result !== undefined ? r.response.result : r.response);
+        if (typeof res === 'string' && /^0x[0-9a-fA-F]{130}$/.test(res)) {
+            trace('Found the signature your wallet already sent');
+            return { address: asked.address, nonce: asked.nonce, signature: res };
+        }
+        trace('Found the sign-in request but the wallet has not answered it');
+        return null;
+    }
+    trace(`The wallet's answer was not found (${records.length} saved requests)`);
+    return null;
+}
 // Step log for the wallet link. Kept in localStorage so it survives the page reload that happens when the wallet
 // app sends the user back, and shown under the wallet card so a failure shows exactly which step was the last.
 const TRACE_KEY = 'xera_link_trace';
