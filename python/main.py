@@ -30,6 +30,7 @@ from xera.exchange import router as xera_exchange_router
 from xera.routes_admin_exchange import router as xera_admin_exchange_router
 from xera.routes_admin import router as xera_admin_router
 from xera.routes_developers import router as developers_router, admin_router as developers_admin_router
+from xera.routes_central_admin import router as central_admin_router
 from xera.routes_admin_chain import router as xera_admin_chain_router
 from xera.routes_auth import router as xera_auth_router
 from xera.routes_telegram import router as xera_telegram_router
@@ -152,6 +153,7 @@ app.include_router(xera_admin_exchange_router, prefix="/api/admin/xera/exchange"
 app.include_router(xera_admin_router, prefix="/api/admin/xera", tags=["xera-admin"])
 app.include_router(developers_router, prefix="/api/developers", tags=["developers"])
 app.include_router(developers_admin_router, prefix="/api/admin/developers", tags=["developers-admin"])
+app.include_router(central_admin_router, prefix="/api/admin/central", tags=["central-admin"])
 app.include_router(xera_admin_chain_router, prefix="/api/admin/xera/pilot", tags=["xera-admin-pilot"])
 app.include_router(xera_chain_router, prefix="/api/xera", tags=["xera-chain"])
 app.include_router(xera_readiness_router, prefix="/api/xera", tags=["xera-readiness"])
@@ -208,3 +210,5 @@ def root():
 async def _start_notification_watcher():
     import asyncio
     asyncio.create_task(_notify_watcher())
+    from xera.central_authz import approvals_loop
+    asyncio.create_task(approvals_loop())

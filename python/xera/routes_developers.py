@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field
 
 from main import supabase, limiter
 from xera.user_auth import verify_user_token, XeraTokenInvalid
-from xera.admin_auth import AdminTokenInvalid, require_active_admin
 
 router = APIRouter()
 admin_router = APIRouter(include_in_schema=False)
@@ -91,13 +90,21 @@ def mine(request: Request, authorization: str = Header(default="")):
 @admin_router.get("")
 @limiter.limit("30/minute")
 def admin_list(request: Request, status: str = "", authorization: str = Header(default="")):
-    try:
-        require_active_admin(supabase, authorization)
-    except AdminTokenInvalid:
-        raise HTTPException(status_code=401, detail="Invalid or expired session. Please log in again.")
-    except PermissionError:
-        raise HTTPException(status_code=403, detail="Admin access has been revoked.")
+    from xera import central_authz as authz
+    uid = authz.require(authorization, "developers:submissions:view")
     q = supabase.table("developer_submissions").select("*")
     if status:
         q = q.eq("status", status)
-    return {"submissions": q.order("created_at", desc=True).limit(200).execute().data}
+    rows = q.order("created_at", desc=True).limit(200).execute().data
+    if not authz.has_permission(uid, "developers:contacts:view"):
+        for r in rows:
+            r.pop("contact_email", None)
+            r.pop("developer_name", None)
+    ids = [r["id"] for r in rows]
+    reviews = {}
+    if ids:
+        for v in supabase.table("developer_reviews").select("*").in_("submission_id", ids).order("id").execute().data:
+            reviews.setdefault(v["submission_id"], []).append(v)
+    for r in rows:
+        r["reviews"] = reviews.get(r["id"], [])
+    return {"submissions": rows}
