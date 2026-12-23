@@ -1437,3 +1437,18 @@ body{
 .trade-frame{width:100%;height:calc(100vh - 150px);min-height:560px;border:0;border-radius:var(--radius-sm);background:transparent}
 .trade-frame{height:900px;min-height:520px}
 .tab-panel[data-panel="trade"]{padding-bottom:72px}
+
+/* Wallet page: the three-step list */
+.chain-steps{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.chain-step{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface)}
+.chain-step-dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;border:1.5px solid var(--border);color:var(--text-secondary)}
+.chain-step-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chain-step-body b{font-size:.9rem}
+.chain-step-body span{font-size:.76rem;color:var(--text-secondary);line-height:1.4}
+.chain-step-body em{font-style:normal;font-size:.74rem;font-weight:600;margin-top:3px}
+.chain-step.is-todo{opacity:.55}
+.chain-step.is-next{border-color:var(--accent-2)}.chain-step.is-next .chain-step-dot{border-color:var(--accent-2);color:var(--accent-2)}.chain-step.is-next em{color:var(--accent-2)}
+.chain-step.is-doing{border-color:var(--accent-2)}.chain-step.is-doing .chain-step-dot{border-color:var(--accent-2);color:var(--accent-2)}.chain-step.is-doing em{color:var(--accent-2)}
+.chain-step.is-done .chain-step-dot,.chain-step.is-ready .chain-step-dot{background:#1f9d62;border-color:#1f9d62;color:#fff}
+.chain-step.is-done em,.chain-step.is-ready em{color:#3ecf8e}
+.chain-step.is-failed{border-color:#e5484d}.chain-step.is-failed .chain-step-dot{border-color:#e5484d;color:#e5484d}.chain-step.is-failed em{color:#ff6b70}

@@ -190,6 +190,32 @@ function confirmManualWithdraw(wallet, amountText) {
 
 function setError(msg) {
     $('chainWalletError').textContent = msg || '';
+    renderSteps();
+}
+
+// The three-step list above the wallet card: 1 connect, 2 sign to verify, 3 add the XERA token to the wallet.
+// It only reads state the page already has, so it never changes what the buttons do.
+const STEP_TEXT = [
+    ['Connect your wallet', 'Pick your wallet app and share your address.'],
+    ['Sign to verify', 'Approve one request in your wallet. It proves the address is yours and costs nothing.'],
+    ['Add XERA to your wallet', 'Shows your XERA in the wallet app. Optional.'],
+];
+function renderSteps() {
+    const ol = $('chainSteps');
+    if (!ol) return;
+    const w = state.wallets.BNB, busy = state.busy.BNB;
+    const failed = !!($('chainWalletError') && $('chainWalletError').textContent.trim());
+    const verified = !!(w && w.verified);
+    let cur = verified ? 2 : (w || state.linkStage === 'sign') ? 1 : 0;
+    const rows = STEP_TEXT.map(([title, sub], i) => {
+        let st = i < cur ? 'done' : i > cur ? 'todo' : (failed ? 'failed' : busy ? 'doing' : 'next');
+        if (i === 2 && verified) st = 'ready';
+        const label = { done: 'Done', doing: 'Working…', failed: 'Did not work. Tap Connect with wallet to try again.', ready: 'Ready', next: 'Next', todo: '' }[st];
+        return h('li', { class: `chain-step is-${st}` },
+            h('span', { class: 'chain-step-dot', text: st === 'done' ? '✓' : String(i + 1) }),
+            h('div', { class: 'chain-step-body' }, h('b', { text: title }), h('span', { text: sub }), label ? h('em', { text: label }) : null));
+    });
+    ol.replaceChildren(...rows);
 }
 function setNotice(msg) {
     const el = $('chainWalletNotice');
@@ -209,6 +235,7 @@ const state = {
     providerChainId: null,                // wallet's current chain id (number) or null
     pickerOpen: false,
     pendingTonNonce: null,
+    linkStage: null,                      // 'sign' once the wallet is connected and we are asking it to sign (drives the step list)
 };
 
 // Explorer links follow the CONFIGURED network, not a hard-coded testnet.
@@ -552,6 +579,7 @@ function manualWaitNote(w) {
 }
 
 function renderWalletCard(chain) {
+    if (chain === 'BNB') renderSteps();
     const card = $(`chainWalletCard${chain}`);
     if (!card) return;
     const w = state.wallets[chain];
@@ -681,6 +709,7 @@ async function removeWallet(chain, connected) {
 // ---------------------------------------------------------------- BNB: connect with a browser wallet
 
 async function connectBnbWallet() {
+    state.linkStage = null;
     clearMessages();
     state.pickerOpen = false;
     setBusy('BNB', true);
@@ -924,6 +953,7 @@ async function linkWithProvider(entry, knownAddress, knownChainId) {
     // Linking proves ownership of the ADDRESS by signing a message — it moves no
     // funds and doesn't depend on the network, so a wrong network doesn't block it.
     // (It does block settling a claim; see settleClaim.)
+    state.linkStage = 'sign'; renderSteps();
     trace(`Asking the server for a sign-in code for ${shorten(address)}`);
     const nonceRes = await req(PFX + '/wallet/link/nonce', { method: 'POST', body: JSON.stringify({ chain: 'BNB', address }) });
     if (signInFlight) throw userError('A sign-in request is already waiting in your wallet app. Open your wallet and approve it.');
