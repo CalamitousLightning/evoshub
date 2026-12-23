@@ -3,7 +3,7 @@
 import { API_BASE, authHeaders, token } from './admin-console-session.js'
 
 const $ = (id) => document.getElementById(id)
-const msg = (t) => { $('acMsg').textContent = t || '' }
+const msg = (t, ok) => { const m = $('acMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok) }
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 let me = null
 let tab = 'overview'
@@ -23,30 +23,61 @@ async function devApi(path = '') {
 }
 
 const can = (p) => me && me.permissions.includes(p)
-const AREAS = [
-  ['hub_admin', 'Original Admin Console', '/phasepage'],
-  ['evosdata', 'Evosdata (DashXERA)', 'https://evosdata.xyz/dashxera'],
-  ['xera', 'XERA administration', '/admin-xera-wallet.html'],
-  ['school', 'Evox School', null],
-  ['developers', 'Developer Integrations', '#developers'],
-  ['support', 'Customer Care', null],
-  ['finance', 'Finance and Reports', null],
-  ['evosgpt', 'EVOSGPT', null],
-  ['reports', 'Business reports', null],
+// Dashboards, grouped by what they are for. A group with nothing the person may open is not drawn.
+const AREA_GROUPS = [
+  ['Operations', [
+    ['hub_admin', 'Original Admin Console', '/phasepage'],
+    ['evosdata', 'Evosdata (DashXERA)', 'https://evosdata.xyz/dashxera'],
+    ['xera', 'XERA administration', '/admin-xera-wallet.html'],
+  ]],
+  ['Platform', [
+    ['developers', 'Developer Integrations', '#developers'],
+    ['evosgpt', 'EVOSGPT', null],
+    ['school', 'Evox School', null],
+  ]],
+  ['Business', [
+    ['support', 'Customer Care', null],
+    ['finance', 'Finance and Reports', null],
+    ['reports', 'Business reports', null],
+  ]],
 ]
 const levelOf = (p) => (me.access && me.access[p]) || 'none'
 
+const ICON = {
+  overview: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  approvals: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+  developers: '<path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/><path d="M14 5l-4 14"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 010 5.8"/><path d="M18 14.3c1.8.8 3 2.6 3 4.7"/>',
+  audit: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
+  summary: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+}
+const SECTIONS = [
+  ['Command', [['overview', 'Overview', 'Overview', 'What needs you, and where you can work.']]],
+  ['Decisions', [
+    ['approvals', 'Approvals', 'Approvals', 'Requests sent by admins. Critical ones always wait for the owner.'],
+    ['developers', 'Projects', 'Developer projects', 'Projects waiting for a review, and the ones already live.'],
+  ]],
+  ['Access', [['people', 'People', 'People and roles', 'Everyone with admin access, grouped under their role.']]],
+  ['Records', [
+    ['audit', 'Audit', 'Audit trail', 'Every access change and decision, kept permanently.'],
+    ['summary', 'Summary', 'Summary', 'Totals only. No names, emails or balances.'],
+  ]],
+]
+const NEEDS = { overview: () => true, approvals: () => can('admin:approvals:view'), developers: () => can('developers:submissions:view'), people: () => can('admin:users:view'), audit: () => can('admin:audit:view'), summary: () => can('reports:summary:view') }
+let counts = { approvals: 0, developers: 0 }
+
 function tabs() {
-  const t = [['overview', 'Overview']]
-  if (can('admin:approvals:view')) t.push(['approvals', 'Approvals'])
-  if (can('developers:submissions:view')) t.push(['developers', 'Developers'])
-  if (can('admin:users:view')) t.push(['people', 'People'])
-  if (can('admin:audit:view')) t.push(['audit', 'Audit'])
-  if (can('reports:summary:view')) t.push(['summary', 'Summary'])
+  const visible = SECTIONS.map(([g, items]) => [g, items.filter(([id]) => NEEDS[id]())]).filter(([, items]) => items.length)
+  const flat = visible.flatMap(([, items]) => items)
   const nav = $('acTabs')
-  nav.hidden = t.length < 2
-  nav.innerHTML = t.map(([id, l]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === tab}">${l}</button>`).join('')
-  if (!t.some(([id]) => id === tab)) tab = 'overview'
+  nav.hidden = flat.length < 2
+  if (!flat.some(([id]) => id === tab)) tab = 'overview'
+  nav.innerHTML = visible.map(([g, items]) => `<span class="ac-group">${g}</span>` + items.map(([id, label]) => {
+    const n = counts[id] || 0
+    return `<button type="button" class="ac-link" data-tab="${id}" ${id === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg><span>${label}</span>${n ? `<em class="ac-count" aria-label="${n} waiting">${n}</em>` : ''}</button>`
+  }).join('')).join('')
+  const cur = flat.find(([id]) => id === tab)
+  if (cur) { $('acTitle').textContent = cur[2]; $('acSubtitle').textContent = cur[3] }
 }
 
 const initial = (t) => esc((t || '?').trim().charAt(0).toUpperCase() || '?')
@@ -54,39 +85,43 @@ const PILL = { pending: 'wait', pending_review: 'wait', approved: 'good', execut
 const pill = (status) => `<span class="ac-pill ${PILL[status] || ''}">${esc(String(status).replace(/_/g, ' '))}</span>`
 const ago = (d) => new Date(d).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-async function stats() {
-  const out = []
+async function loadCounts() {
   const tryGet = async (fn) => { try { return await fn() } catch (e) { return null } }
-  if (can('admin:approvals:view')) {
-    const r = await tryGet(() => api('/approvals?status=pending'))
-    if (r) out.push([r.requests.length, 'Waiting for approval', r.requests.length > 0])
-  }
-  if (can('developers:submissions:view')) {
-    const r = await tryGet(() => devApi('?status=pending_review'))
-    if (r) out.push([r.submissions.length, 'Projects to review', r.submissions.length > 0])
-  }
-  if (can('admin:users:view')) {
-    const r = await tryGet(() => api('/users'))
-    if (r) out.push([r.users.length, 'Admins', false])
-  }
-  return out.map(([n, l, hot]) => `<div class="ac-stat${hot ? ' hot' : ''}"><b>${n}</b><span>${l}</span></div>`).join('')
+  const [a, d] = await Promise.all([
+    can('admin:approvals:view') ? tryGet(() => api('/approvals?status=pending')) : null,
+    can('developers:submissions:view') ? tryGet(() => devApi('?status=pending_review')) : null,
+  ])
+  counts = { approvals: a ? a.requests.length : 0, developers: d ? d.submissions.length : 0 }
+  return { a, d }
 }
 
 async function overview() {
-  const rows = AREAS.filter(([p]) => levelOf(p) !== 'none').map(([p, name, href]) => {
-    const lv = levelOf(p)
-    const badge = `<span class="ac-badge ${lv}">${lv === 'manage' ? 'Manage' : 'View only'}</span>`
-    const sub = href ? 'Open' : 'Not ready yet'
-    const inner = `<span class="ac-ava">${initial(name)}</span><span class="ac-dash-t"><b>${esc(name)}</b><small>${sub}</small></span>${badge}`
-    return href
-      ? `<a class="ac-dash" href="${esc(href)}" ${href.startsWith('#') ? 'data-goto="' + href.slice(1) + '"' : ''}>${inner}</a>`
-      : `<div class="ac-dash off">${inner}</div>`
-  })
-  if (!rows.length) { $('acBody').innerHTML = '<div class="ac-box">You are signed in, but no administration area has been assigned to you yet. Ask the owner.</div>'; return }
-  $('acBody').innerHTML = `<div class="ac-stats" id="acStats"></div><h2 class="ac-h">Dashboards</h2><div class="ac-list">${rows.join('')}</div>`
-  const html = await stats()
+  const groups = AREA_GROUPS.map(([title, areas]) => {
+    const tiles = areas.filter(([p]) => levelOf(p) !== 'none').map(([p, name, href]) => {
+      const lv = levelOf(p)
+      const badge = `<span class="ac-badge ${lv}">${lv === 'manage' ? 'Manage' : 'View only'}</span>`
+      const inner = `<span class="ac-ava">${initial(name)}</span><span class="ac-tile-t"><b>${esc(name)}</b><small>${href ? 'Open' : 'Not ready yet'}</small></span>${badge}`
+      return href
+        ? `<a class="ac-tile" href="${esc(href)}" ${href.startsWith('#') ? 'data-goto="' + href.slice(1) + '"' : ''}>${inner}</a>`
+        : `<div class="ac-tile off">${inner}</div>`
+    })
+    return tiles.length ? `<h2 class="ac-h">${title}</h2><div class="ac-tiles">${tiles.join('')}</div>` : ''
+  }).join('')
+  if (!groups) { $('acBody').innerHTML = '<div class="ac-panel">You are signed in, but no administration area has been assigned to you yet. Ask the owner.</div>'; return }
+  $('acBody').innerHTML = `<div id="acNeeds" class="ac-needs"></div><div class="ac-stats" id="acStats"></div>${groups}`
+  const { a, d } = await loadCounts()
+  tabs()
+  const needs = []
+  if (counts.approvals) needs.push(`<button type="button" class="ac-need" data-goto="approvals"><b>${counts.approvals}</b><span><strong>${counts.approvals === 1 ? 'request is' : 'requests are'} waiting for approval</strong><small>Routine ones run by themselves after the wait time</small></span><i aria-hidden="true">›</i></button>`)
+  if (counts.developers) needs.push(`<button type="button" class="ac-need" data-goto="developers"><b>${counts.developers}</b><span><strong>${counts.developers === 1 ? 'project needs' : 'projects need'} a review</strong><small>Developers are waiting to hear back</small></span><i aria-hidden="true">›</i></button>`)
+  if (a || d) $('acNeeds').innerHTML = needs.join('') || '<div class="ac-need ac-clear" style="cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><strong>All clear</strong><small>Nothing is waiting for you right now.</small></span></div>'
+  else $('acNeeds').remove()
+  const stats = []
+  if (a) stats.push([counts.approvals, 'Waiting for approval'])
+  if (d) stats.push([counts.developers, 'Projects to review'])
+  if (can('admin:users:view')) { try { stats.push([(await api('/users')).users.length, 'Admins']) } catch (e) { /* empty */ } }
   const box = $('acStats')
-  if (box) box.innerHTML = html
+  if (box) box.innerHTML = stats.map(([n, l]) => `<div class="ac-stat"><b>${n}</b><span>${l}</span></div>`).join('')
 }
 
 async function approvals() {
@@ -101,7 +136,7 @@ async function approvals() {
       <span class="ac-meta">#${r.id} · sent by admin ${r.submitted_by} · ${ago(r.submitted_at)}</span>
       ${open ? `<span class="ac-meta">${esc(when)}</span>` : ''}<code class="ac-code">${esc(JSON.stringify(r.payload))}</code>${acts}</article>`
   })
-  body.innerHTML = rows.join('') || '<div class="ac-box">No requests yet.</div>'
+  body.innerHTML = `<div class="ac-list">${rows.join('') || '<div class="ac-panel">No requests yet.</div>'}</div>`
 }
 
 async function developers() {
@@ -123,24 +158,29 @@ async function developers() {
       <span class="ac-meta">${esc(s.domain)} · ${who}</span><p class="ac-text">${esc(s.description)}</p>
       <span class="ac-meta">Wants: ${esc((s.requested_permissions || []).join(', ') || 'nothing listed')}</span>${rv ? `<span class="ac-meta">Review: ${rv}</span>` : ''}${acts}${ownerActs}</article>`
   })
-  body.innerHTML = `${canReview ? '' : '<p class="ac-view-only">View only</p>'}${rows.join('') || '<div class="ac-box">No submissions yet.</div>'}`
+  body.innerHTML = `${canReview ? '' : '<p class="ac-view-only">View only</p>'}<div class="ac-list">${rows.join('') || '<div class="ac-panel">No submissions yet.</div>'}</div>`
 }
 
 let allRoles = []
 const roleName = (id) => (allRoles.find((r) => r.id === id) || {}).name || id
 
-// One person, shown by real name and username. The owner picks a role on the same row.
-function personRow(u) {
-  const isMe = (u.roles || []).includes('owner')
+// One person: real name and username, with the owner's role picker on the same row.
+function personRow(u, inRole) {
+  const isOwner = (u.roles || []).includes('owner')
   const current = (u.roles || []).length === 1 ? u.roles[0] : ''
   const options = allRoles.filter((r) => r.id !== 'owner').map((r) => `<option value="${esc(r.id)}" ${r.id === current ? 'selected' : ''}>${esc(r.name)}</option>`).join('')
-  const picker = me.owner && !isMe ? `<form class="ac-form"><input type="hidden" name="username" value="${esc(u.username)}">
+  const picker = me.owner && !isOwner ? `<form class="ac-form row"><input type="hidden" name="username" value="${esc(u.username)}">
       <label>Role<select name="role"><option value="">Choose a role…</option>${options}<option value="none">Remove admin access</option></select></label>
       <button class="ac-btn" data-act="assign">Save</button></form>` : ''
+  const others = (u.roles || []).filter((r) => r !== inRole && !isOwner).map(roleName)
+  const also = others.length ? `<span class="ac-chip">Also: ${esc(others.join(', '))}</span>` : ''
   const name = u.full_name || 'No name set'
   return `<div class="ac-person"><div class="ac-person-h"><span class="ac-ava">${initial(u.full_name || u.username)}</span>
-    <span class="ac-dash-t"><b>${esc(name)}</b><small>@${esc(u.username)}</small></span></div>
-    ${u.roles ? `<span class="ac-meta">Now: ${esc(u.roles.map(roleName).join(', ') || 'no role')}</span>` : ''}${picker}</div>`
+    <span class="ac-person-t"><b>${esc(name)}</b><small>@${esc(u.username)}</small></span>${also}</div>${picker}</div>`
+}
+
+function roleCard(id, name, desc, members) {
+  return `<article class="ac-role" data-tone="${esc(id)}"><div class="ac-role-h"><div><h3>${esc(name)}</h3><p>${esc(desc || '')}</p></div><span class="ac-role-n">${members.length}</span></div>${members.map((u) => personRow(u, id)).join('')}</article>`
 }
 
 async function people() {
@@ -148,24 +188,36 @@ async function people() {
   body.innerHTML = '<p class="ac-meta">Loading…</p>'
   const [{ users }, { roles }] = await Promise.all([api('/users'), api('/roles')])
   allRoles = roles
-  const search = me.owner ? `<div class="ac-box"><h2 class="ac-h in">Add someone</h2><form class="ac-form">
-      <label>Name or username<input name="q" autocapitalize="none" autocomplete="off" required></label>
+  const search = me.owner ? `<div class="ac-panel"><h2 class="ac-h" style="margin:0 0 10px">Give someone a role</h2><form class="ac-form row">
+      <label>Name or username<input name="q" autocapitalize="none" autocomplete="off" required placeholder="Start typing a name"></label>
       <button class="ac-btn" data-act="search">Search</button></form><div id="acFound"></div></div>` : '<p class="ac-view-only">View only. Only the owner can change access.</p>'
-  body.innerHTML = `${search}<div class="ac-box" style="margin-top:12px"><h2 class="ac-h in">Current admins</h2>${users.map(personRow).join('') || '<p>No admins yet.</p>'}</div>`
+  // The owner appears once, under Owner. Everyone else appears under each role they hold.
+  const cards = []
+  const owners = users.filter((u) => (u.roles || []).includes('owner'))
+  const ordered = [...roles].sort((x, y) => (x.id === 'owner' ? -1 : y.id === 'owner' ? 1 : 0))
+  const empty = []
+  for (const r of ordered) {
+    const members = r.id === 'owner' ? owners : users.filter((u) => (u.roles || []).includes(r.id) && !owners.includes(u))
+    if (members.length) cards.push(roleCard(r.id, r.name, r.description, members))
+    else if (r.id !== 'owner') empty.push(r.name)
+  }
+  const noRole = users.filter((u) => !(u.roles || []).length)
+  if (noRole.length) cards.push(roleCard('none', 'Signed in, no role yet', 'Can sign in to the console but opens nothing until given a role.', noRole))
+  body.innerHTML = `${search}<div class="ac-roles" style="margin-top:2px">${cards.join('') || '<div class="ac-panel">No admins yet.</div>'}</div>${empty.length ? `<p class="ac-quiet">Roles nobody holds yet: ${esc(empty.join(', '))}.</p>` : ''}`
 }
 
 async function audit() {
   const body = $('acBody')
   body.innerHTML = '<p class="ac-meta">Loading…</p>'
   const { events } = await api('/audit?limit=100')
-  body.innerHTML = `<div class="ac-box">${events.map((e) => `<div class="ac-row"><b>${esc(e.action.replace(/_/g, ' '))}</b>
+  body.innerHTML = `<div class="ac-panel">${events.map((e) => `<div class="ac-row"><b>${esc(e.action.replace(/_/g, ' '))}</b>
     <span class="ac-meta">${new Date(e.at).toLocaleString()} · by ${e.actor ?? 'system'} · ${esc(e.product || '')} ${esc(e.target || '')}</span>
     <span class="ac-meta">${esc(JSON.stringify(e.previous) || '')} ${e.new ? '→ ' + esc(JSON.stringify(e.new)) : ''}</span></div>`).join('') || 'Nothing recorded yet.'}</div>`
 }
 
 async function summary() {
   const data = await api('/summary')
-  $('acBody').innerHTML = `<div class="ac-box">${Object.entries(data).map(([k, v]) => `<div class="ac-row"><b>${esc(k.replace(/_/g, ' '))}</b><span>${esc(v)}</span></div>`).join('')}</div>`
+  $('acBody').innerHTML = `<div class="ac-stats">${Object.entries(data).map(([k, v]) => `<div class="ac-stat"><b>${esc(v)}</b><span>${esc(k.replace(/_/g, ' '))}</span></div>`).join('')}</div>`
 }
 
 async function render() {
@@ -179,7 +231,7 @@ async function render() {
     else if (tab === 'audit') await audit()
     else if (tab === 'summary') await summary()
   } catch (e) { msg(e.message) }
-  document.querySelectorAll('#acTabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab))
+  tabs()
 }
 
 document.addEventListener('click', async (e) => {
@@ -213,18 +265,22 @@ document.addEventListener('click', async (e) => {
       }
       if (!f.role || !confirm(`Set @${f.username} to ${f.role === 'none' ? 'no admin access' : roleName(f.role)}?`)) return
       await api('/assign', { method: 'POST', body: JSON.stringify({ username: f.username, role: f.role }) })
-      await render(); msg('Saved.'); return
+      await render(); msg('Saved.', true); return
     }
   } catch (err) { msg(err.message) }
 })
 document.addEventListener('submit', (e) => e.preventDefault())
 
 ;(async () => {
-  if (!token()) { $('acWho').textContent = 'You are not signed in.'; $('acBody').innerHTML = '<div class="ac-box"><a href="/phasepage">Sign in to the admin console</a>, then come back here.</div>'; return }
+  if (!token()) { $('acMeName').textContent = 'Not signed in'; $('acWho').textContent = 'Sign in first'; $('acBody').innerHTML = '<div class="ac-panel"><a href="/phasepage">Sign in to the admin console</a>, then come back here.</div>'; return }
   try {
     me = await api('/me')
-    $('acWho').textContent = me.owner ? 'Signed in as Owner' : `Signed in as ${me.roles.map((r) => (r === 'legacy_admin' ? 'Admin (PhasePage)' : r.replace(/_/g, ' '))).join(', ') || 'admin, no role yet'}`
+    const names = me.owner ? ['Owner / Founder'] : me.roles.map((r) => (r === 'legacy_admin' ? 'Admin (PhasePage)' : r.replace(/_/g, ' ')))
+    $('acMeName').textContent = names[0] || 'Admin, no role yet'
+    $('acWho').textContent = me.owner ? 'Signed in as Owner' : `Signed in${names.length > 1 ? ' · +' + (names.length - 1) + ' more' : ''}`
+    $('acMeAva').textContent = (names[0] || 'A').charAt(0).toUpperCase()
     if (!me.owner && can('reports:summary:view') && !can('admin:dashboard:view')) tab = 'summary'
     render()
+    if (tab !== 'overview') loadCounts().then(tabs)
   } catch (e) { $('acWho').textContent = 'Access denied'; msg(e.message) }
 })()
