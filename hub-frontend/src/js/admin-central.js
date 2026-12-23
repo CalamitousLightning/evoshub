@@ -42,6 +42,7 @@ function tabs() {
   if (can('developers:submissions:view')) t.push(['developers', 'Developers'])
   if (can('admin:users:view')) t.push(['people', 'People'])
   if (can('admin:audit:view')) t.push(['audit', 'Audit'])
+  if (can('reports:summary:view')) t.push(['summary', 'Summary'])
   const nav = $('acTabs')
   nav.hidden = t.length < 2
   nav.innerHTML = t.map(([id, l]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === tab}">${l}</button>`).join('')
@@ -95,23 +96,30 @@ async function developers() {
   body.innerHTML = `${canReview ? '' : '<p class="ac-view-only">VIEW ONLY</p>'}<div class="ac-box">${rows.join('') || 'No submissions yet.'}</div>`
 }
 
+let allRoles = []
+const roleName = (id) => (allRoles.find((r) => r.id === id) || {}).name || id
+
+// One person, shown by real name and username. The owner picks a role on the same row.
+function personRow(u) {
+  const isMe = (u.roles || []).includes('owner')
+  const current = (u.roles || []).length === 1 ? u.roles[0] : ''
+  const options = allRoles.filter((r) => r.id !== 'owner').map((r) => `<option value="${esc(r.id)}" ${r.id === current ? 'selected' : ''}>${esc(r.name)}</option>`).join('')
+  const picker = me.owner && !isMe ? `<form class="ac-form"><input type="hidden" name="username" value="${esc(u.username)}">
+      <label>Role<select name="role"><option value="">Choose a role…</option>${options}<option value="none">Remove admin access</option></select></label>
+      <button class="ac-btn" data-act="assign">Save</button></form>` : ''
+  return `<div class="ac-row"><b>${esc(u.full_name || 'No name set')} <span class="ac-meta">@${esc(u.username)}</span></b>
+    ${u.roles ? `<span class="ac-meta">Now: ${esc(u.roles.map(roleName).join(', ') || 'no role')}</span>` : ''}${picker}</div>`
+}
+
 async function people() {
   const body = $('acBody')
   body.innerHTML = '<p class="ac-meta">Loading…</p>'
-  const [{ users }, { roles, products }] = await Promise.all([api('/users'), api('/roles')])
-  const list = users.map((u) => `<div class="ac-row"><b>${esc(u.name || 'User ' + u.user_id)} <span class="ac-meta">#${u.user_id}</span></b>
-    <span class="ac-meta">Roles: ${esc(u.roles.join(', ') || 'none')}</span>
-    <span class="ac-meta">Access: ${esc(Object.entries(u.access).map(([p, l]) => p + ' ' + l).join(', ') || 'none')}</span></div>`).join('')
-  const form = me.owner ? `<div class="ac-box"><b>Give or remove access</b><form class="ac-form" id="acRoleForm">
-      <label>User id<input name="user_id" inputmode="numeric" required></label>
-      <label>Role<select name="role">${roles.filter((r) => r.id !== 'owner').map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select></label>
-      <button class="ac-btn" data-act="grant">Give role</button><button class="ac-btn no" data-act="revoke">Remove role</button></form>
-      <form class="ac-form" id="acAccessForm" style="margin-top:10px">
-      <label>User id<input name="user_id" inputmode="numeric" required></label>
-      <label>Area<select name="product">${products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
-      <label>Access<select name="level"><option value="manage">Manage</option><option value="view">View only</option><option value="none">No access</option></select></label>
-      <button class="ac-btn" data-act="access">Save access</button></form></div>` : '<p class="ac-view-only">VIEW ONLY. Only the owner can change access.</p>'
-  body.innerHTML = `${form}<div class="ac-box" style="margin-top:12px">${list || 'No one has been assigned yet.'}</div>`
+  const [{ users }, { roles }] = await Promise.all([api('/users'), api('/roles')])
+  allRoles = roles
+  const search = me.owner ? `<div class="ac-box"><b>Add someone</b><form class="ac-form">
+      <label>Name or username<input name="q" autocapitalize="none" autocomplete="off" required></label>
+      <button class="ac-btn" data-act="search">Search</button></form><div id="acFound"></div></div>` : '<p class="ac-view-only">VIEW ONLY. Only the owner can change access.</p>'
+  body.innerHTML = `${search}<div class="ac-box" style="margin-top:12px"><b>Current admins</b>${users.map(personRow).join('') || '<p>No admins yet.</p>'}</div>`
 }
 
 async function audit() {
@@ -123,6 +131,11 @@ async function audit() {
     <span class="ac-meta">${esc(JSON.stringify(e.previous) || '')} ${e.new ? '→ ' + esc(JSON.stringify(e.new)) : ''}</span></div>`).join('') || 'Nothing recorded yet.'}</div>`
 }
 
+async function summary() {
+  const data = await api('/summary')
+  $('acBody').innerHTML = `<div class="ac-box">${Object.entries(data).map(([k, v]) => `<div class="ac-row"><b>${esc(k.replace(/_/g, ' '))}</b><span>${esc(v)}</span></div>`).join('')}</div>`
+}
+
 async function render() {
   tabs()
   msg('')
@@ -132,6 +145,7 @@ async function render() {
     else if (tab === 'developers') await developers()
     else if (tab === 'people') await people()
     else if (tab === 'audit') await audit()
+    else if (tab === 'summary') await summary()
   } catch (e) { msg(e.message) }
   document.querySelectorAll('#acTabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab))
 }
@@ -159,11 +173,15 @@ document.addEventListener('click', async (e) => {
     }
     if (t.dataset.act) {
       e.preventDefault()
-      const form = t.closest('form'); const f = Object.fromEntries(new FormData(form))
-      if (!f.user_id) return
-      if (t.dataset.act === 'access') await api('/access', { method: 'POST', body: JSON.stringify({ user_id: Number(f.user_id), product: f.product, level: f.level }) })
-      else await api(`/roles/${t.dataset.act}`, { method: 'POST', body: JSON.stringify({ user_id: Number(f.user_id), role: f.role }) })
-      msg('Saved.'); return render()
+      const f = Object.fromEntries(new FormData(t.closest('form')))
+      if (t.dataset.act === 'search') {
+        const { users } = await api(`/search?q=${encodeURIComponent(f.q || '')}`)
+        $('acFound').innerHTML = users.map(({ user_id, username, full_name }) => personRow({ user_id, username, full_name })).join('') || '<p class="ac-meta">No account found.</p>'
+        return
+      }
+      if (!f.role || !confirm(`Set @${f.username} to ${f.role === 'none' ? 'no admin access' : roleName(f.role)}?`)) return
+      await api('/assign', { method: 'POST', body: JSON.stringify({ username: f.username, role: f.role }) })
+      await render(); msg('Saved.'); return
     }
   } catch (err) { msg(err.message) }
 })
@@ -174,6 +192,7 @@ document.addEventListener('submit', (e) => e.preventDefault())
   try {
     me = await api('/me')
     $('acWho').textContent = me.owner ? 'Signed in as Owner' : `Signed in. Roles: ${me.roles.join(', ') || 'none assigned yet'}`
+    if (!me.owner && can('reports:summary:view') && !can('admin:dashboard:view')) tab = 'summary'
     render()
   } catch (e) { $('acWho').textContent = 'Access denied'; msg(e.message) }
 })()
