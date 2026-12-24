@@ -234,7 +234,7 @@ async function routeAfterLogin(data) {
 async function showCentralLink(t) {
   const me = await myRoles(t)
   const link = $('ppCentral')
-  if (link && me && (me.owner || (me.roles || []).length)) link.hidden = false
+  if (link && me && me.owner) link.hidden = false   // the founder's console: only the owner is shown a way in
 }
 
 /* ---------------- start ---------------- */

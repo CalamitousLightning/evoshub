@@ -174,7 +174,8 @@ function personRow(u, inRole) {
   const options = allRoles.filter((r) => r.id !== 'owner').map((r) => `<option value="${esc(r.id)}" ${r.id === current ? 'selected' : ''}>${esc(r.name)}</option>`).join('')
   const picker = me.owner && !isOwner ? `<form class="ac-form row"><input type="hidden" name="username" value="${esc(u.username)}">
       <label>Role<select name="role"><option value="">Choose a role…</option>${options}<option value="none">Remove admin access</option></select></label>
-      <button class="ac-btn" data-act="assign">Save</button></form>` : ''
+      <button class="ac-btn" data-act="assign">Save</button>
+      ${(u.roles || []).length ? '<button class="ac-btn no" data-act="suspend" type="button">Suspend access</button>' : ''}</form>` : ''
   const others = (u.roles || []).filter((r) => r !== inRole && !isOwner).map(roleName)
   const also = others.length ? `<span class="ac-chip">Also: ${esc(others.join(', '))}</span>` : ''
   const name = u.full_name || 'No name set'
@@ -265,6 +266,11 @@ document.addEventListener('click', async (e) => {
         const { users } = await api(`/search?q=${encodeURIComponent(f.q || '')}`)
         $('acFound').innerHTML = users.map(({ user_id, username, full_name }) => personRow({ user_id, username, full_name })).join('') || '<p class="ac-meta">No account found.</p>'
         return
+      }
+      if (t.dataset.act === 'suspend') {
+        if (!confirm(`Suspend @${f.username}? They keep their account but lose all admin access right away. You can give a role back at any time.`)) return
+        await api('/assign', { method: 'POST', body: JSON.stringify({ username: f.username, role: 'none' }) })
+        await render(); msg(`@${f.username} is suspended. Pick a role for them to give access back.`, true); return
       }
       if (!f.role || !confirm(`Set @${f.username} to ${f.role === 'none' ? 'no admin access' : roleName(f.role)}?`)) return
       await api('/assign', { method: 'POST', body: JSON.stringify({ username: f.username, role: f.role }) })

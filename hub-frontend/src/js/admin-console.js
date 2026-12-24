@@ -1,7 +1,7 @@
 // EVOXERA admin console: one page, one sign-in, a side menu of sections (same layout idea as DashXera).
 // Talks only to the FastAPI backend with the admin bearer token. The server re-checks that token and the
 // live admin_agents row on every call; nothing here is an authority. All server text is set with textContent.
-import { API_BASE, TOKEN_KEY, token, authHeaders, setSignedOutHandler, signedOut } from './admin-console-session.js'
+import { API_BASE, TOKEN_KEY, token, authHeaders, setSignedOutHandler, signedOut, refusalError } from './admin-console-session.js'
 
 const XERA_ADMIN = `${API_BASE}/api/admin/xera`
 const POLL_MS = 4000
@@ -35,7 +35,8 @@ async function api(path, opts = {}) {
     ...opts,
     headers: { ...authHeaders(), ...(opts.body && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) },
   })
-  if (res.status === 401 || res.status === 403) { signedOut(); throw new Error('SIGNED_OUT') }
+  if (res.status === 401) { signedOut(); throw new Error('SIGNED_OUT') }
+  if (res.status === 403 || res.status === 423) throw await refusalError(res, opts.method, 'SIGNED_OUT')
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `Request failed (${res.status})`)
   return data

@@ -134,7 +134,7 @@ def test_window_and_limit_are_bounded(api):
     for i in range(5):
         log_event("info", "identity", f"Admin sign-in {i}", "x", actor=OWNER)
     assert len(api.get("/api/admin/central/security?limit=2", headers=hdr(OWNER)).json()["events"]) == 2
-    assert api.get("/api/admin/central/security?hours=100000&limit=100000", headers=hdr(OWNER)).json()["hours"] == 168
+    assert api.get("/api/admin/central/security?hours=100000&limit=100000", headers=hdr(OWNER)).json()["hours"] == 2160
 
 
 def test_admin_sign_in_handler_records_events(api, monkeypatch):

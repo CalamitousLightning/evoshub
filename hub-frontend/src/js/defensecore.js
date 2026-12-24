@@ -46,26 +46,59 @@ function drawAreas() {
     box.append(b)
   })
 }
+const RANK = { info: 0, notice: 1, warning: 2, high: 3, critical: 4 }
+const open = new Set()   // cards the reader has opened; kept across refreshes
+const stamp = (iso) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+// Events with the same title and area become one card. Click a card to see each event inside it.
+function groupEvents(events) {
+  const map = new Map()
+  events.forEach((e) => {
+    const key = `${e.area}|${e.title}`
+    let g = map.get(key)
+    if (!g) { g = { key, title: e.title, area: e.area, level: e.level, events: [], people: new Set() }; map.set(key, g) }
+    g.events.push(e)
+    if (RANK[e.level] > RANK[g.level]) g.level = e.level
+    if (e.who) g.people.add(e.who)
+  })
+  return [...map.values()].sort((a, b) => RANK[b.level] - RANK[a.level] || new Date(b.events[0].at) - new Date(a.events[0].at))
+}
+function drawCard(g, i) {
+  const card = el('article', 'dc-card'); card.dataset.l = g.level
+  const id = `dcb${i}`
+  const head = el('button', 'dc-card-h'); head.type = 'button'; head.dataset.k = g.key
+  const isOpen = open.has(g.key)
+  head.setAttribute('aria-expanded', isOpen ? 'true' : 'false'); head.setAttribute('aria-controls', id)
+  const t = el('span', 'dc-card-t')
+  const who = g.people.size ? ` · ${g.people.size} ${g.people.size === 1 ? 'person' : 'people'}` : ''
+  t.append(el('b', '', g.title), el('small', '', `${areaName(g.area)}${who} · latest ${ago(g.events[0].at)}`))
+  const n = el('span', 'dc-card-n', String(g.events.length)); n.title = `${g.events.length} ${g.events.length === 1 ? 'event' : 'events'}`
+  head.append(t, el('i', 'dc-lvl', g.level), n, el('span', 'dc-chev'))
+  const body = el('div', 'dc-card-b'); body.id = id; body.hidden = !isOpen
+  g.events.slice(0, 100).forEach((e) => {
+    const row = el('div', 'dc-row')
+    const tm = el('time', '', stamp(e.at)); tm.dateTime = e.at; tm.title = new Date(e.at).toLocaleString()
+    row.append(tm)
+    const txt = el('span', '', [e.who, e.detail].filter(Boolean).join(' · ') || 'No more detail')
+    if (e.level !== g.level) txt.append(el('i', 'dc-lvl', e.level))
+    row.append(txt); body.append(row)
+  })
+  if (g.events.length > 100) body.append(el('p', 'dc-more', `Showing the latest 100 of ${g.events.length}. Narrow the time window to see the rest.`))
+  card.append(head, body)
+  return card
+}
 function drawList() {
   const list = $('dcList'); list.textContent = ''
   const events = (state.data && state.data.events) || []
-  $('dcCount').textContent = state.data ? `${events.length} shown` : ''
+  const groups = groupEvents(events)
+  $('dcCount').textContent = state.data ? `${events.length} ${events.length === 1 ? 'event' : 'events'} in ${groups.length} ${groups.length === 1 ? 'card' : 'cards'}` : ''
   if (!events.length) {
     const d = el('div', 'dc-empty')
     d.append(el('b', '', state.level || state.area ? 'Nothing matches this filter.' : 'Nothing to report in this window.'),
       document.createTextNode(state.level || state.area ? 'Clear the filter or widen the time window.' : 'Events appear here as admins sign in, access changes and approvals are decided.'))
     list.append(d); return
   }
-  events.forEach((e) => {
-    const row = el('article', 'dc-ev'); row.dataset.l = e.level
-    const t = el('time', '', ago(e.at)); t.dateTime = e.at; t.title = new Date(e.at).toLocaleString()
-    const tags = el('div', 'dc-tag')
-    tags.append(el('i', 'lvl', e.level), el('i', '', areaName(e.area)))
-    if (e.who) tags.append(el('i', '', e.who))
-    row.append(el('b', '', e.title), t)
-    if (e.detail) row.append(el('small', '', e.detail))
-    row.append(tags); list.append(row)
-  })
+  groups.forEach((g, i) => list.append(drawCard(g, i)))
 }
 function drawMods() {
   const box = $('dcMods'); box.textContent = ''
@@ -85,7 +118,7 @@ function showBlocked(title, text, link) {
 async function load() {
   msg('')
   if (!token()) return showBlocked('You are not signed in.', 'Sign in to the admin console, then open DefenseCore again.', ['Sign in', '/phasepage'])
-  const q = new URLSearchParams({ hours: String(state.hours), limit: '100' })
+  const q = new URLSearchParams({ hours: String(state.hours), limit: '600' })
   if (state.level) q.set('level', state.level)
   if (state.area) q.set('area', state.area)
   try {
@@ -101,6 +134,12 @@ async function load() {
 
 $('dcLevels').addEventListener('click', (e) => { const b = e.target.closest('.dc-lv'); if (!b) return; state.level = state.level === b.dataset.l ? '' : b.dataset.l; load() })
 $('dcAreas').addEventListener('click', (e) => { const b = e.target.closest('.dc-chip'); if (!b) return; state.area = b.dataset.a; load() })
+$('dcList').addEventListener('click', (e) => {
+  const h = e.target.closest('.dc-card-h'); if (!h) return
+  const now = h.getAttribute('aria-expanded') !== 'true'
+  h.setAttribute('aria-expanded', String(now)); h.nextElementSibling.hidden = !now
+  if (now) open.add(h.dataset.k); else open.delete(h.dataset.k)
+})
 $('dcHours').addEventListener('change', (e) => { state.hours = Number(e.target.value) || 24; load() })
 $('dcRefresh').addEventListener('click', load)
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 60000) }

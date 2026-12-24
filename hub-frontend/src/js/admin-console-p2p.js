@@ -1,7 +1,7 @@
 // Admin console: XERA P2P review tab. Authority is always the server: every call re-checks the admin
 // token and the live admin_agents row. Nothing here moves money; the only write is the limits/fee form,
 // which the server logs with the admin id. The auto-lock switch and Unlock button are the other writes (also logged). All values from the database are set with textContent.
-import { API_BASE, token, signedOut } from './admin-console-session.js';
+import { API_BASE, token, signedOut, refusalError } from './admin-console-session.js';
 
 const BASE = '/api/admin/xera/p2p';
 const $ = (id) => document.getElementById(id);
@@ -10,7 +10,8 @@ const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleSt
 
 async function call(path, opts = {}) {
   const r = await fetch(API_BASE + path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}`, ...(opts.headers || {}) } });
-  if (r.status === 401 || r.status === 403) { signedOut(); throw new Error('signed out'); }
+  if (r.status === 401) { signedOut(); throw new Error('signed out'); }
+  if (r.status === 403 || r.status === 423) throw await refusalError(r, opts.method, 'signed out');
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Request failed');
   return d;
