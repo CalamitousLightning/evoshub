@@ -2,6 +2,7 @@
 .dc-body{--lv-info:#8b97ae;--lv-notice:#5b8cff;--lv-warning:#ffb454;--lv-high:#ff8a3d;--lv-critical:#ff5a6a}
 @media (prefers-color-scheme:light){.dc-body{--lv-info:#56627c;--lv-notice:#2f62e6;--lv-warning:#b06a00;--lv-high:#c2570c;--lv-critical:#c92a2a}}
 .dc-wrap{max-width:1040px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.dc-back[hidden]{display:none}
 .dc-back{align-self:flex-start;color:var(--ac-dim);text-decoration:none;font-size:.9rem;padding:6px 0}
 .dc-back:hover{color:var(--ac-text)}
 .embed .dc-back{display:none}
