@@ -3,7 +3,7 @@
 // admin_agents.is_active on every call — this page only hides its controls from people without a session.
 import { fetchUpdates, renderPost, toast } from './updates-core.js'
 
-import { API_BASE, TOKEN_KEY, signedOut } from './admin-console-session.js'
+import { API_BASE, TOKEN_KEY, signedOut, warnRefused } from './admin-console-session.js'
 
 const MAX_IMAGES = 4
 const MAX_SIDE = 1600
@@ -77,7 +77,8 @@ $('au-form').addEventListener('submit', async (e) => {
     fd.append('body', body)
     picked.forEach((p, i) => fd.append('images', p.blob, `image-${i + 1}.${p.blob.type === 'image/png' ? 'png' : 'jpg'}`))
     const res = await fetch(`${API_BASE}/api/admin/updates`, { method: 'POST', headers: auth(), body: fd })   // no Content-Type: the browser sets the multipart boundary
-    if (res.status === 401 || res.status === 403) { signedOut(); return }
+    if (res.status === 401) { signedOut(); return }
+    if (res.status === 403 || res.status === 423) { await warnRefused(res); return }
     const j = await res.json().catch(() => ({}))
     if (!res.ok) return msg(j.detail || 'Could not post. Try again.', 'error')
     ta.value = ''; grow(); $('au-chars').textContent = '0 / 4000'
@@ -114,7 +115,8 @@ function withControls(post) {
       save.disabled = true
       try {
         const res = await fetch(`${API_BASE}/api/admin/updates/${post.id}`, { method: 'PATCH', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ body: t.value }) })
-        if (res.status === 401 || res.status === 403) { signedOut(); return }
+        if (res.status === 401) { signedOut(); return }
+    if (res.status === 403 || res.status === 423) { await warnRefused(res); return }
         const j = await res.json().catch(() => ({}))
         if (!res.ok) { toast(j.detail || 'Could not save'); return }
         el.replaceWith(withControls(j.update)); toast('Saved')
@@ -127,7 +129,8 @@ function withControls(post) {
     del.disabled = true
     try {
       const res = await fetch(`${API_BASE}/api/admin/updates/${post.id}`, { method: 'DELETE', headers: auth() })
-      if (res.status === 401 || res.status === 403) { signedOut(); return }
+      if (res.status === 401) { signedOut(); return }
+    if (res.status === 403 || res.status === 423) { await warnRefused(res); return }
       const j = await res.json().catch(() => ({}))
       if (!res.ok) { toast(j.detail || 'Could not delete'); del.disabled = false; return }
       el.remove(); toast('Deleted')

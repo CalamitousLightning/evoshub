@@ -80,4 +80,10 @@ button.pp-grp-h:hover { color: var(--text2); }
   .pp-open { display: none; }
   .pp-top { padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top)); }
 }
+.pp-central { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border2); color: var(--text); text-decoration: none; background: none; }
+.pp-central[hidden] { display: none; }
+.pp-central:hover, .pp-central:focus-visible { border-color: var(--text2); }
+.pp-central::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; white-space: nowrap; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 500; background: var(--text); color: var(--bg, #0b0f1a); opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .15s, transform .15s; z-index: 30; }
+.pp-central:hover::after, .pp-central:focus-visible::after { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .pp-central::after { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .pp-side, .pp-grp-h .chev, .pp-frame-load { transition: none; } }

@@ -1,7 +1,7 @@
 // Admin "Product switches" screen. Same admin session as the rest of the console. The BACKEND decides who may
 // flip a switch (token + live admin_agents row on every call); this page only renders what it returns.
 // All server text is set with textContent.
-import { API_BASE, authHeaders, signedOut } from './admin-console-session.js'
+import { API_BASE, authHeaders, signedOut, refusalError } from './admin-console-session.js'
 
 const $ = (id) => document.getElementById(id)
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n }
@@ -13,7 +13,8 @@ async function call(path, opts = {}) {
     ...opts,
     headers: { ...authHeaders(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
   })
-  if (res.status === 401 || res.status === 403) { signedOut(); throw new Error('SIGNED_OUT') }
+  if (res.status === 401) { signedOut(); throw new Error('SIGNED_OUT') }
+  if (res.status === 403 || res.status === 423) throw await refusalError(res, opts.method, 'SIGNED_OUT')
   const data = await res.json().catch(() => ({}))
   if (!res.ok) { const e = new Error(typeof data.detail === 'string' ? data.detail : `Request failed (${res.status})`); e.status = res.status; throw e }
   return data

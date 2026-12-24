@@ -1,7 +1,7 @@
 // Admin KYC review queue. Authority is always the server: every call re-checks the admin token and
 // the live admin_agents row, and only that API can set a user's KYC status. All user-supplied text is
 // shown with textContent (never as HTML).
-import { API_BASE, token, signedOut } from './admin-console-session.js';
+import { API_BASE, token, signedOut, refusalError } from './admin-console-session.js';
 
 const $ = (id) => document.getElementById(id);
 const STATUSES = [['PENDING', 'Pending'], ['PROVIDER_DECLINED', 'Provider rejected'], ['MORE_INFO', 'More info'], ['FAILED', 'Failed'], ['VERIFIED', 'Verified']];
@@ -11,7 +11,8 @@ let current = 'PENDING';
 
 async function call(path, opts = {}) {
   const r = await fetch(API_BASE + path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}`, ...(opts.headers || {}) } });
-  if (r.status === 401 || r.status === 403) { signedOut(); throw new Error('signed out'); }
+  if (r.status === 401) { signedOut(); throw new Error('signed out'); }
+  if (r.status === 403 || r.status === 423) throw await refusalError(r, opts.method, 'signed out');
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Request failed');
   return d;

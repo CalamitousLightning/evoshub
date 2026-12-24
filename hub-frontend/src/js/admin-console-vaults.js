@@ -1,7 +1,7 @@
 // Admin console: Vaults tab. Look-only: every number is worked out on the server from the XERA ledger.
 // Shows one card per vault plus the combined total; clicking a card opens that vault's activity.
 // To add a vault: add it in python/xera/routes_admin_vaults.py and add a DETAIL entry below.
-import { API_BASE, token, signedOut } from './admin-console-session.js';
+import { API_BASE, token, signedOut, refusalError } from './admin-console-session.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 4 });
@@ -10,7 +10,8 @@ function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.
 
 async function call(path) {
   const r = await fetch(API_BASE + path, { headers: { Authorization: `Bearer ${token()}` } });
-  if (r.status === 401 || r.status === 403) { signedOut(); throw new Error('signed out'); }
+  if (r.status === 401) { signedOut(); throw new Error('signed out'); }
+  if (r.status === 403 || r.status === 423) throw await refusalError(r, 'GET', 'signed out');
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Request failed');
   return d;
