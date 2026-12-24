@@ -3,7 +3,7 @@ import API, { verifyNumber } from "../api";
 import { asset } from "../lib/basePath";
 import { getCachedPrices, subscribePrices, refreshPrices, startAutoRefresh } from "../lib/pricesStore";
 import LaneStrip from "../components/LaneStrip";
-import PayPopup from "../components/PayPopup";
+import { userApi } from "../lib/userApi";
 import { loadXeraQuotes, clearXeraQuotes, quoteKey } from "../lib/xeraQuotesStore";
 import { hubSignInUrl } from "../lib/hubSession";
 import { IS_HUB_MOUNT } from "../lib/basePath";
@@ -163,6 +163,19 @@ export default function Shop({ setPage } = {}) {
   const [walletErr, setWalletErr] = useState("");       // why the wallet could not be checked (shown, never silent)
   const [shortPopup, setShortPopup] = useState(null);  // { balance, needed } when the wallet can't cover the order
   const [done, setDone] = useState(null);              // wallet order confirmation
+  const [payChoice, setPayChoice] = useState("wallet");  // wallet | paystack
+  const [showEmail, setShowEmail] = useState(false);     // email box is tucked away until asked for
+  const [myBalance, setMyBalance] = useState(null);      // balance shown in the wallet chip on the first screens
+
+  useEffect(() => {
+    if (!user_id) { setMyBalance(null); return undefined; }
+    let off = false;
+    (async () => {
+      const r = await userApi(user, `/wallet/me?user_id=${user_id}`);
+      if (!off && r.ok && r.data?.status === "ok") setMyBalance(Number(r.data.balance));
+    })();
+    return () => { off = true; };
+  }, [user_id, done]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setWallet(null);
@@ -197,7 +210,9 @@ export default function Shop({ setPage } = {}) {
   const shownAmount = !user_id ? Number(bundlePrice) : wallet ? walletAmount : walletErr ? payAmount : Number(bundlePrice);
   const walletEnough = !!wallet && (xeraOn && wallet.enough_with_xera !== null ? wallet.enough_with_xera : wallet.enough);
   const walletBalance = wallet ? Number(wallet.balance) : 0;
-  const [payPopup, setPayPopup] = useState(false);   // "How do you want to pay?" popup
+  // Wallet or Paystack is chosen on the checkout screen itself. The wallet is used only when it can really cover the order.
+  const payWithWallet = !!wallet && walletEnough && payChoice === "wallet";
+  const dueNow = payWithWallet ? walletAmount : payAmount;
   useEffect(() => {
     const saved = localStorage.getItem("selectedNetwork");
     if (saved) {
@@ -293,8 +308,7 @@ export default function Shop({ setPage } = {}) {
       setOfferOpen(true);
       return;
     }
-    if (wallet) { setPayPopup(true); return; }
-    await doSubmit("paystack");
+    await doSubmit(payWithWallet ? "wallet" : "paystack");
   };
 
   const answerOffer = (choice) => {
@@ -317,7 +331,6 @@ export default function Shop({ setPage } = {}) {
   const doSubmit = async (method) => {
     clearXeraQuotes();   // the XERA balance may change with this order: the saved answers must be asked again next time
     try {
-      setPayPopup(false);
       setLoading(true);
 
       const res = await API.post("/orders/create", {
@@ -437,11 +450,49 @@ export default function Shop({ setPage } = {}) {
 .sh-out { font-size: 12px; font-weight: 800; }
 .sh-note { margin-top: 14px; text-align: center; font-size: 12px; color: #8b98ab; }
 .sh-tab:focus-visible, .sh-row:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.sh-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 8px 7px 11px; border-radius: 99px; background: rgba(255,176,32,.12); border: 1px solid rgba(255,176,32,.35); color: #ffb020; font: 800 13px inherit; font-family: inherit; cursor: pointer; }
+.sh-chip i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #ffb020; color: #2a1c00; font-size: 14px; line-height: 1; }
+.sh-list { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sh-row { align-items: center; text-align: center; padding: 12px 4px; border-radius: 16px; gap: 2px; }
+.sh-row .top { display: none; }
+.sh-row .sh-size { margin-top: 0; font-size: clamp(18px, 5.4vw, 22px); }
+.sh-row .sh-price { margin-top: 4px; padding: 3px 8px; font-size: 11.5px; white-space: nowrap; }
+.ck-top { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.ck-top h3 { margin: 0; font-size: 20px; color: #f4f6f9; }
+.ck-back { background: none; border: 0; color: #8b98ab; font-size: 28px; line-height: 1; padding: 0 8px 2px 0; cursor: pointer; }
+.ck-order { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 12px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 1px solid color-mix(in srgb, var(--tile, #ffb020) 55%, transparent); }
+.ck-logo { position: relative; overflow: hidden; flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--tile, #ffb020); color: var(--ink, #2a1c00); font-style: normal; font-size: 11px; }
+.ck-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 4px; box-sizing: border-box; }
+.ck-what b { display: block; font-size: 17px; color: #f4f6f9; }
+.ck-what span { font-size: 12px; color: #8b98ab; }
+.ck-amt { margin-left: auto; text-align: right; font-weight: 900; font-size: 20px; color: #ffb020; white-space: nowrap; }
+.ck-amt s { display: block; font-size: 12px; font-weight: 600; color: #8b98ab; }
+.ck-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.ck-opt { text-align: left; font-family: inherit; color: #e5e7eb; padding: 10px 11px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.1); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ck-opt.on { border-color: #22c55e; background: rgba(34,197,94,.1); }
+.ck-opt.dis { opacity: .55; cursor: not-allowed; }
+.ck-opt .n { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.ck-opt .n em { font-style: normal; font-size: 9.5px; font-weight: 900; background: #22c55e; color: #052e16; border-radius: 99px; padding: 2px 7px; }
+.ck-opt .pr { font-weight: 900; font-size: 18px; }
+.ck-opt .s { font-size: 11px; color: #8b98ab; }
+.ck-link { display: block; background: none; border: 0; padding: 6px 0; margin: 0 0 6px; color: #ffb020; font: 700 13px inherit; font-family: inherit; cursor: pointer; text-align: left; }
+.ck-agree { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0 10px; font-size: 12.5px; line-height: 1.45; color: #b3bece; cursor: pointer; }
+.ck-agree strong { color: #f87171; }
+.ck-bar { position: sticky; bottom: var(--dock, 0px); z-index: 4; margin: 0 -18px -20px; padding: 12px 18px 16px; background: linear-gradient(180deg, rgba(22,30,41,0), #161e29 24%); }
+.ck-note { margin: 8px 0 0; text-align: center; font-size: 12px; color: #6c7a8f; }
 `}</style>
 
       {/* HEADER */}
       <div className="sh-head">
-        <h2>Buy data</h2>
+        <div className="sh-top">
+          <h2>Buy data</h2>
+          {user_id && myBalance !== null && step < 3 && (
+            <button type="button" className="sh-chip" aria-label={`Wallet balance GH₵ ${myBalance.toFixed(2)}. Top up`} onClick={() => setPage && setPage("wallet-topup")}>
+              <span aria-hidden="true">👛</span> GH₵ {myBalance.toFixed(2)} <i aria-hidden="true">+</i>
+            </button>
+          )}
+        </div>
         <p>
           <span>{selectedNetwork?.label || "Network"}</span>
           <i> › </i>
@@ -546,9 +597,80 @@ export default function Shop({ setPage } = {}) {
         )}
 
         {step === 3 && !done && (
-          <div style={styles.box}>
-            <button style={styles.backBtn} onClick={() => setStep(2)}>← Back</button>
-            <p style={styles.stepLabel}>Complete your order</p>
+          <div style={styles.box} className="ck">
+            <div className="ck-top">
+              <button type="button" className="ck-back" aria-label="Back to bundles" onClick={() => setStep(2)}>‹</button>
+              <h3>Checkout</h3>
+            </div>
+
+            <div className="ck-order" style={selectedNetwork ? { "--tile": selectedNetwork.tile, "--ink": selectedNetwork.ink } : undefined}>
+              <i className="ck-logo" aria-hidden="true"><b>{selectedNetwork?.mark}</b><img src={asset(selectedNetwork?.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /></i>
+              <div className="ck-what"><b>{bundle}</b><span>{selectedNetwork?.label} · delivered in minutes</span></div>
+              <div className="ck-amt">
+                {xeraOn && <s>GH₵ {Number(bundlePrice).toFixed(2)}</s>}
+                GH₵ {(priceReady ? dueNow : Number(bundlePrice)).toFixed(2)}
+              </div>
+            </div>
+
+            <label style={styles.inputLabel}>Recipient phone number</label>
+            <input
+              style={{
+                ...styles.input,
+                borderColor: phone && !validPhone(phone)
+                  ? "rgba(239,68,68,0.6)"
+                  : phone && validPhone(phone)
+                  ? "rgba(34,197,94,0.6)"
+                  : "rgba(255,255,255,0.08)",
+              }}
+              type="tel"
+              placeholder="e.g. 0244000000"
+              value={phone}
+              maxLength={16}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setVerifyInfo(null);
+                setVerifyTimedOut(false);
+                setShowVerifyResult(false);
+              }}
+            />
+            {phone.length > 0 && !validPhone(phone) && (
+              <p style={styles.phoneHint}>Enter a Ghana number (EVOS Data is Ghana only), e.g. 0551234567</p>
+            )}
+            {phone.length > 0 && validPhone(phone) && (
+              <p style={styles.phoneHintGood}>Looks good</p>
+            )}
+            {checkingBlocking && (
+              <p style={styles.verifyChecking}>Checking number...</p>
+            )}
+            {!checkingBlocking && verifyInfo?.checked && verifyInfo?.recommendation === "activate_first" && (
+              <p style={styles.verifyWarning}>{verifyInfo.message}</p>
+            )}
+            {!checkingBlocking && verifyInfo?.checked && verifyInfo?.recommendation === "sell_any" && (
+              <p style={styles.phoneHintGood}>Number is active on MTN's network</p>
+            )}
+
+
+            {user_id && wallet && (
+              <>
+                <div className="ck-pay" role="radiogroup" aria-label="Pay with">
+                  <button type="button" role="radio" aria-checked={payWithWallet} disabled={!walletEnough}
+                          className={`ck-opt${payWithWallet ? " on" : ""}${!walletEnough ? " dis" : ""}`} onClick={() => setPayChoice("wallet")}>
+                    <span className="n">👛 Wallet{walletEnough && walletAmount < payAmount && <em>CHEAPER</em>}</span>
+                    <span className="pr">GH₵ {walletAmount.toFixed(2)}</span>
+                    <span className="s">{walletEnough ? `Balance GH₵ ${walletBalance.toFixed(2)}` : `Balance GH₵ ${walletBalance.toFixed(2)} · need GH₵ ${(walletAmount - walletBalance).toFixed(2)} more`}</span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={!payWithWallet}
+                          className={`ck-opt${!payWithWallet ? " on" : ""}`} onClick={() => setPayChoice("paystack")}>
+                    <span className="n">💳 Paystack</span>
+                    <span className="pr">GH₵ {payAmount.toFixed(2)}</span>
+                    <span className="s">MoMo or card</span>
+                  </button>
+                </div>
+                {!walletEnough && setPage && (
+                  <button type="button" className="ck-link" onClick={() => setPage("wallet-topup")}>+ Top up wallet</button>
+                )}
+              </>
+            )}
 
             {staleLogin && (
               <div style={{ margin: "0 0 12px", padding: "9px 11px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
@@ -638,30 +760,6 @@ export default function Shop({ setPage } = {}) {
               );
             })()}
 
-            <div style={styles.summaryCard}>
-              <div style={styles.summaryRow}>
-                <span style={styles.summaryLabel}>Network</span>
-                <span style={{ ...styles.summaryVal, color: selectedNetwork?.color, fontWeight: 800 }}>
-                  {selectedNetwork?.label}
-                </span>
-              </div>
-              <div style={styles.summaryRow}>
-                <span style={styles.summaryLabel}>Bundle</span>
-                <span style={styles.summaryVal}>{bundle}</span>
-              </div>
-              <div style={{ ...styles.summaryRow, borderBottom: "none" }}>
-                <span style={styles.summaryLabel}>Amount</span>
-                <span style={{ ...styles.summaryVal, color: "#ffb020", fontSize: 20, fontWeight: 900 }}>
-                  {xeraOn && (
-                    <span style={{ textDecoration: "line-through", opacity: 0.5, fontSize: 14, marginRight: 8 }}>
-                      GH₵ {Number(bundlePrice).toFixed(2)}
-                    </span>
-                  )}
-                  GH₵ {shownAmount.toFixed(2)}
-                </span>
-              </div>
-            </div>
-
             {xeraQuote && !xeraQuote.eligible && xeraQuote.message && !["disabled", "no_discount", "insufficient_xera", "unavailable"].includes(xeraQuote.reason) && (
               <p style={{ fontSize: 12, opacity: 0.65, margin: "0 0 14px" }}>{xeraQuote.message}</p>
             )}
@@ -670,106 +768,64 @@ export default function Shop({ setPage } = {}) {
               <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 14px" }}>{walletErr}</p>
             )}
 
-            <label style={styles.inputLabel}>Recipient phone number</label>
-            <input
-              style={{
-                ...styles.input,
-                borderColor: phone && !validPhone(phone)
-                  ? "rgba(239,68,68,0.6)"
-                  : phone && validPhone(phone)
-                  ? "rgba(34,197,94,0.6)"
-                  : "rgba(255,255,255,0.08)",
-              }}
-              type="tel"
-              placeholder="e.g. 0244000000"
-              value={phone}
-              maxLength={16}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                setVerifyInfo(null);
-                setVerifyTimedOut(false);
-                setShowVerifyResult(false);
-              }}
-            />
-            {phone.length > 0 && !validPhone(phone) && (
-              <p style={styles.phoneHint}>Enter a Ghana number (EVOS Data is Ghana only), e.g. 0551234567</p>
-            )}
-            {phone.length > 0 && validPhone(phone) && (
-              <p style={styles.phoneHintGood}>Looks good</p>
-            )}
-            {checkingBlocking && (
-              <p style={styles.verifyChecking}>Checking number...</p>
-            )}
-            {!checkingBlocking && verifyInfo?.checked && verifyInfo?.recommendation === "activate_first" && (
-              <p style={styles.verifyWarning}>{verifyInfo.message}</p>
-            )}
-            {!checkingBlocking && verifyInfo?.checked && verifyInfo?.recommendation === "sell_any" && (
-              <p style={styles.phoneHintGood}>Number is active on MTN's network</p>
+            {showEmail ? (
+              <>
+                <label style={styles.inputLabel}>Email (for your receipt)</label>
+                <input
+                  style={styles.input}
+                  type="email"
+                  placeholder="your@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </>
+            ) : (
+              <button type="button" className="ck-link" onClick={() => setShowEmail(true)}>
+                {email ? `Receipt to ${email} · Change` : "+ Add email for a receipt (optional)"}
+              </button>
             )}
 
-            <label style={styles.inputLabel}>Email (for your receipt)</label>
-            <input
-              style={styles.input}
-              type="email"
-              placeholder="your@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-            <label style={styles.checkWrap}>
+            <label className="ck-agree">
               <input
                 type="checkbox"
                 checked={agree}
                 onChange={() => setAgree(!agree)}
-                style={{ accentColor: "#ffb020", width: 16, height: 16, flexShrink: 0, marginTop: 2 }}
+                style={{ accentColor: "#ffb020", width: 17, height: 17, flexShrink: 0, marginTop: 1 }}
               />
-              <span style={styles.checkText}>
-                I confirm this number is correct.{" "}
-                <strong style={{ color: "#f87171" }}>Wrong numbers will NOT be refunded.</strong>{" "}
-                I take full responsibility.
-              </span>
+              <span>This number is correct. <strong>Wrong numbers are not refunded.</strong></span>
             </label>
 
-            {checkingBlocking ? (
-              <button disabled style={{ ...styles.buyBtn, opacity: 0.4, cursor: "not-allowed" }}>
-                Verifying number...
-              </button>
-            ) : showVerifyResult ? (
-              <button disabled style={{ ...styles.buyBtn, opacity: 0.4, cursor: "not-allowed" }}>
-                See popup to continue
-              </button>
-            ) : (
-              <button
-                onClick={handleBuy}
-                disabled={loading || !priceReady}
-                style={{ ...styles.buyBtn, opacity: loading ? 0.6 : 1 }}
-              >
-                {loading
-                  ? pendingMsg ? "Redirecting to payment..." : "Processing..."
-                  : wallet
-                    ? `Pay · from GH₵ ${walletAmount.toFixed(2)}`
-                    : priceReady ? `Pay GH₵ ${payAmount.toFixed(2)} via Paystack` : "Checking price…"}
-              </button>
-            )}
-
-            <p style={styles.secureNote}>{wallet ? "Choose wallet or Paystack on the next step" : "Secured and encrypted by Paystack"}</p>
+            <div className="ck-bar">
+              {checkingBlocking ? (
+                <button disabled style={{ ...styles.buyBtn, opacity: 0.4, cursor: "not-allowed", marginBottom: 0 }}>
+                  Verifying number...
+                </button>
+              ) : showVerifyResult ? (
+                <button disabled style={{ ...styles.buyBtn, opacity: 0.4, cursor: "not-allowed", marginBottom: 0 }}>
+                  See popup to continue
+                </button>
+              ) : (
+                <button
+                  onClick={handleBuy}
+                  disabled={loading || !priceReady}
+                  style={{ ...styles.buyBtn, marginBottom: 0, opacity: loading || !priceReady ? 0.6 : 1 }}
+                >
+                  {loading
+                    ? pendingMsg ? "Redirecting to payment..." : "Processing..."
+                    : !priceReady
+                      ? "Checking price…"
+                      : payWithWallet
+                        ? `Pay GH₵ ${walletAmount.toFixed(2)} from wallet`
+                        : (user_id && wallet)
+                          ? `Pay GH₵ ${payAmount.toFixed(2)} with Paystack`
+                          : `Pay GH₵ ${payAmount.toFixed(2)} via Paystack`}
+                </button>
+              )}
+              <p className="ck-note">{payWithWallet ? `Wallet balance after: GH₵ ${Math.max(0, walletBalance - walletAmount).toFixed(2)}` : "Secured and encrypted by Paystack"}</p>
+            </div>
           </div>
         )}
       </div>
-
-      {/* HOW DO YOU WANT TO PAY? */}
-      <PayPopup
-        open={payPopup && !!wallet}
-        onClose={() => setPayPopup(false)}
-        title={`${bundle} ${network}`}
-        discountApplied={xeraOn}
-        walletPrice={walletAmount}
-        paystackPrice={payAmount}
-        balance={walletBalance}
-        onWallet={() => doSubmit("wallet")}
-        onPaystack={() => doSubmit("paystack")}
-        onTopUp={() => { setPayPopup(false); if (setPage) setPage("wallet-topup"); }}
-      />
 
       {/* USE YOUR XERA DISCOUNT? (only when it is available but switched off) */}
       {offerOpen && xeraQuote?.eligible && (() => {

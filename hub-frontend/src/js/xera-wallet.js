@@ -28,8 +28,19 @@ async function init() {
     enabled = !!(d && d.onchain_enabled === true);
   } catch (_e) { enabled = false; }
   window.__xeraOnchainEnabled = enabled;
-  if (!enabled) { $('walletClosed').hidden = false; return; }
+  if (!enabled) { document.body.dataset.wstage = 'closed'; $('walletClosed').hidden = false; return; }
   $('walletReadyNote').hidden = false;
   $('openChain').click();   // loads wallets, claimable balance, vesting, and finishes any wallet link in progress
 }
 init();
+
+// If the wallet state never arrives (offline), do not leave the page blank.
+setTimeout(() => { if (document.body.dataset.wstage === 'loading') document.body.dataset.wstage = 'connect'; }, 6000);
+
+// Vesting / History tabs (shown once the wallet is verified)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-wtab-btn]');
+  if (!b) return;
+  $('wfMore').dataset.wtab = b.dataset.wtabBtn;
+  document.querySelectorAll('[data-wtab-btn]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+});

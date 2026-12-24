@@ -218,6 +218,26 @@ function renderSteps() {
             h('div', { class: 'chain-step-body' }, h('b', { text: title }), h('span', { text: sub }), label ? h('em', { text: label }) : null));
     });
     ol.replaceChildren(...rows);
+    paintFlow(verified, cur, !!w, state.linkStage === 'sign');
+}
+
+// Standalone wallet page only (/xera-wallet.html): shows ONE step at a time. The page styles itself from body[data-wstage].
+// It only reads state this module already has; it never changes what a button does.
+function paintFlow(verified, cur, hasWallet, signing) {
+    const bar = $('wfBar'); if (!bar) return;
+    const stage = verified ? 'done' : (signing || hasWallet) ? 'sign' : 'connect';
+    document.body.dataset.wstage = stage;
+    const n = verified ? 3 : stage === 'sign' ? 2 : 1;
+    [...bar.children].forEach((seg, i) => seg.classList.toggle('on', i < n));
+    const text = {
+        connect: ['Connect your wallet', 'Pick your wallet app and share your address.'],
+        sign: signing ? ['Approve in your wallet', 'One request proves this address is yours. It is free and moves no money.']
+                      : ['Verify your wallet', 'Your address is saved. Verify it with your wallet to finish.'],
+        done: ['Wallet verified', 'Your wallet is linked. Showing XERA in your wallet app is optional.'],
+    }[stage];
+    $('wfStep').textContent = `Step ${n} of 3`;
+    $('wfTitle').textContent = text[0];
+    $('wfSub').textContent = text[1];
 }
 function setNotice(msg) {
     const el = $('chainWalletNotice');

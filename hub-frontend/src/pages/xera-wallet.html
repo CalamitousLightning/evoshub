@@ -20,18 +20,47 @@
   .xera-hero-tx b{display:block;font-family:var(--font-display,inherit);font-size:1.15rem;line-height:1.2}
   .xera-hero-tx span{display:block;font-size:.8rem;color:var(--text-secondary,#c3cbda);margin-top:2px}
   .xera-strip{display:block;width:100%;height:84px;object-fit:cover;border-radius:14px;border:1px solid var(--border,rgba(255,255,255,.1))}
+  /* three-step wallet flow: one task per screen, driven by body[data-wstage] (set in xera-chain.js renderSteps) */
+  .wf-head{display:flex;flex-direction:column;gap:8px;padding:2px 2px 0}
+  .wf-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .wf-bar i{height:4px;border-radius:4px;background:rgba(255,255,255,.1)}
+  .wf-bar i.on{background:linear-gradient(90deg,var(--accent,#4c7eff),var(--accent-2,#33e6c8))}
+  .wf-st{font-size:.78rem;font-weight:700;color:var(--text-dim,#838da1)}
+  .wf-title{margin:2px 0 0;font-family:var(--font-display,inherit);font-size:1.45rem;line-height:1.2}
+  .wf-sub{margin:0;font-size:.88rem;line-height:1.45;color:var(--text-dim,#9aa5b8)}
+  .wf-ok{display:none;width:84px;height:84px;margin:8px auto 0;border-radius:50%;place-items:center;font-size:2.4rem;color:#33d6a6;background:rgba(51,214,166,.14);border:2px solid #33d6a6}
+  body[data-wstage="done"] .wf-ok{display:grid}
+  body[data-wstage="done"] .wf-head{align-items:center;text-align:center}
+  body[data-wstage="done"] .wf-bar{width:100%}
+  body[data-wstage="loading"] [data-panel="chain"]{visibility:hidden}
+  body[data-wstage="closed"] .wf-head,body[data-wstage="closed"] [data-panel="chain"]{display:none}
+  .wallet-box a{color:var(--accent-2,#33e6c8)}
+  #chainSteps{display:none}
+  body:not([data-wstage="done"]) #walletReadyNote{display:none}
+  body:not([data-wstage="done"]) #wfMore{display:none}
+  #chainWalletCardTON{display:none}
+  body:not([data-wstage="done"]) #tonSoon{display:none}
+  .chain-actions .btn{min-height:50px;font-size:1rem}
+  .wf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:var(--surface,#0e1220);margin:6px 0 12px}
+  .wf-tabs button{font:inherit;font-weight:700;font-size:.85rem;padding:10px 0;border:0;border-radius:10px;background:none;color:var(--text-dim,#838da1);cursor:pointer}
+  .wf-tabs button[aria-selected="true"]{background:var(--accent,#4c7eff);color:#fff}
+  .wf-pane{display:none}
+  #wfMore[data-wtab="vesting"] [data-wpane="vesting"],#wfMore[data-wtab="history"] [data-wpane="history"]{display:block}
 </style>
 <script src="/product-gate.js" data-product="xera" data-api="%VITE_API_BASE_URL%" defer></script>
 </head>
-<body>
+<body data-wstage="loading">
 <main class="wallet-wrap">
   <div class="wallet-top">
     <a href="/xera">&larr; Back to XERA</a>
   </div>
-  <div class="xera-hero">
-    <img src="/assets/images/xera-backgrounds/xera-blockchain.jpg" alt="" width="1200" height="600" decoding="async" fetchpriority="high">
-    <div class="xera-hero-tx"><b>Your wallet</b><span>Link and verify your BNB Smart Chain wallet.</span></div>
-  </div>
+  <section class="wf-head" aria-live="polite">
+    <div class="wf-bar" id="wfBar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wf-st" id="wfStep"></div>
+    <div class="wf-ok" aria-hidden="true">&#10003;</div>
+    <h1 class="wf-title" id="wfTitle">Link your wallet</h1>
+    <p class="wf-sub" id="wfSub">Link and verify your BNB Smart Chain wallet.</p>
+  </section>
     <p class="wallet-box" id="walletClosed" hidden>On-chain claiming is not open yet. <a href="/xera">Back to XERA</a></p>
   <p class="wallet-box" id="walletReadyNote" hidden>Moving XERA to your wallet is paused while the in-app exchange opens. <a href="/xera">Back to XERA</a></p>
 
@@ -39,11 +68,10 @@
 
   <section class="tab-panel active" data-panel="chain">
                     <ol class="chain-steps" id="chainSteps" aria-label="Wallet steps"></ol>
-          <div class="section-title" style="margin-top:18px">Wallets</div>
-          <div id="chainNetworkBanner" class="chain-network" hidden></div>
+                    <div id="chainNetworkBanner" class="chain-network" hidden></div>
           <div id="chainWalletCardBNB" class="chain-wallet-card" data-chain="BNB"></div>
           <div id="chainWalletCardTON" class="chain-wallet-card" data-chain="TON" aria-disabled="true" title="TON is coming soon" style="opacity:.4;pointer-events:none;filter:grayscale(1)"></div>
-          <p style="font-size:.74rem;color:var(--text-secondary);margin:-4px 0 8px">TON is coming soon. BNB only for now.</p>
+          <p id="tonSoon" style="font-size:.74rem;color:var(--text-secondary);margin:-4px 0 8px">TON is coming soon. BNB only for now.</p>
           <p class="chain-safety-note">Enter your <b>public address</b> only. We never ask for a seed phrase or private key.</p>
           <p class="banner-info" id="chainWalletNotice" hidden></p>
           <p class="banner-error" id="chainWalletError"></p>
@@ -82,20 +110,27 @@
           <p class="banner-error" id="chainClaimError"></p>
           </div>
 
-          <div class="section-title" style="margin-top:18px">Vesting</div>
-          <img class="xera-strip" src="/assets/images/xera-backgrounds/xera-digital-mining.jpg" alt="" width="1200" height="168" loading="lazy" decoding="async">
-          <div class="wp-stat-grid">
+          <div id="wfMore" data-wtab="vesting">
+            <div class="wf-tabs" role="tablist" aria-label="Wallet details">
+              <button type="button" role="tab" id="wfTabVesting" aria-selected="true" data-wtab-btn="vesting">Vesting</button>
+              <button type="button" role="tab" id="wfTabHistory" aria-selected="false" data-wtab-btn="history">History</button>
+            </div>
+            <div class="wf-pane" data-wpane="vesting">
+                    <div class="wp-stat-grid">
             <div class="wp-stat"><span>Unlocked</span><b id="chainReleasable">—</b></div>
             <div class="wp-stat"><span>Locked</span><b id="chainLocked">—</b></div>
           </div>
 
+            </div>
+            <div class="wf-pane" data-wpane="history">
+                    <div id="chainClaimHistory"></div>
+            </div>
           <div hidden><div class="section-title" style="margin-top:18px">Legacy balance</div>
           <div id="chainMigrationBlock">
             <p style="font-size:.78rem;color:var(--text-secondary)">Checking…</p>
           </div></div>
 
-          <div class="section-title" style="margin-top:18px">Recent claims</div>
-          <div id="chainClaimHistory"></div>
+          </div>
         </section>
 </main>
 <script src="../js/xera-wallet.js" type="module"></script>

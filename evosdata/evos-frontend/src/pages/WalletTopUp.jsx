@@ -54,18 +54,22 @@ export default function WalletTopUp({ user, setPage }) {
 
   return (
     <div style={{ maxWidth: 460, margin: "0 auto", padding: "8px 4px" }}>
-      <button style={{ background: "none", border: "none", color: "inherit", opacity: 0.7, cursor: "pointer", marginBottom: 8 }}
-        onClick={() => setPage("dashboard")}>← Back</button>
-      <h2 style={{ margin: "0 0 4px" }}>Top up wallet</h2>
-      <p style={{ opacity: 0.7, fontSize: 13, margin: "0 0 14px" }}>
-        {balance === null ? "…" : `Balance: GH₵ ${balance.toFixed(2)}`} · Wallet orders are cheaper than paying by Paystack each time.
-      </p>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "0 0 12px" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <button aria-label="Back" style={{ background: "none", border: "none", color: "inherit", opacity: 0.7, cursor: "pointer", fontSize: 28, lineHeight: 1, padding: "0 8px 2px 0" }}
+            onClick={() => setPage("dashboard")}>‹</button>
+          <h2 style={{ margin: 0, fontSize: 22 }}>Top up</h2>
+        </div>
+        <span style={{ padding: "7px 12px", borderRadius: 99, background: "rgba(255,176,32,0.12)", border: "1px solid rgba(255,176,32,0.35)", color: "#ffb020", fontWeight: 800, fontSize: 13 }}>
+          👛 {balance === null ? "…" : `GH₵ ${balance.toFixed(2)}`}
+        </span>
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 12 }}>
         {QUICK.map((q) => (
           <button key={q} onClick={() => setAmount(String(q))}
-            style={{ padding: "12px 0", borderRadius: 12, fontWeight: 800, cursor: "pointer", color: "inherit",
-                     border: n === q ? "2px solid #22c55e" : "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.04)" }}>
+            style={{ padding: "13px 0", borderRadius: 13, fontWeight: 800, cursor: "pointer", color: "inherit",
+                     border: n === q ? "2px solid #22c55e" : "1px solid rgba(255,255,255,0.14)", background: n === q ? "rgba(34,197,94,0.1)" : "rgba(255,255,255,0.04)" }}>
             GH₵ {q}
           </button>
         ))}
@@ -73,27 +77,29 @@ export default function WalletTopUp({ user, setPage }) {
 
       <input type="number" inputMode="decimal" min="1" max="5000" placeholder="Or enter an amount (GH₵ 1 – 5000)"
         value={amount} onChange={(e) => setAmount(e.target.value)}
-        style={{ width: "100%", boxSizing: "border-box", padding: 14, borderRadius: 12, fontSize: 16, marginBottom: 12,
+        style={{ width: "100%", boxSizing: "border-box", padding: 14, borderRadius: 13, fontSize: 18, fontWeight: 800, marginBottom: 12,
                  border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.04)", color: "inherit" }} />
 
       {valid && (
-        <div style={{ padding: "10px 12px", borderRadius: 12, marginBottom: 12, fontSize: 13,
+        <div style={{ padding: "10px 14px", borderRadius: 14, marginBottom: 12, fontSize: 13,
                       border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.04)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span style={{ opacity: 0.7 }}>Wallet receives</span><b>GH₵ {n.toFixed(2)}</b></div>
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span style={{ opacity: 0.7 }}>Payment fee ({Number(q?.surcharge_percent ?? 3)}%)</span><span>+ GH₵ {fee.toFixed(2)}</span></div>
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", fontSize: 15 }}><span>You pay</span><b>GH₵ {total.toFixed(2)}</b></div>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span style={{ opacity: 0.7 }}>Payment fee ({Number(q?.surcharge_percent ?? 3)}%)</span><b>GH₵ {fee.toFixed(2)}</b></div>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0 2px", marginTop: 4, borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: 15 }}><span>You pay</span><b>GH₵ {total.toFixed(2)}</b></div>
         </div>
       )}
       {error && <p style={{ color: "#ff4d6a", fontSize: 13 }}>{error}</p>}
-
-      <button onClick={go} disabled={!valid || busy}
-        style={{ width: "100%", padding: 15, borderRadius: 14, border: "none", fontWeight: 900, fontSize: 15, color: "#fff",
-                 background: "linear-gradient(135deg,#22c55e,#16a34a)", opacity: !valid || busy ? 0.5 : 1, cursor: valid && !busy ? "pointer" : "not-allowed" }}>
-        {busy ? "⏳ Opening Paystack…" : valid ? `💳 Pay GH₵ ${total.toFixed(2)} via Paystack` : "Enter an amount"}
-      </button>
-      <p style={{ textAlign: "center", fontSize: 12, opacity: 0.55, marginTop: 10 }}>
+      <p style={{ textAlign: "center", fontSize: 12, opacity: 0.6, margin: "4px 0 0" }}>
         Deposit only: wallet money can be spent on data but cannot be withdrawn.
       </p>
+
+      <div style={{ position: "sticky", bottom: "var(--dock, 0px)", zIndex: 4, padding: "12px 0 8px", marginTop: 10, background: "linear-gradient(180deg, rgba(11,16,23,0), #0b1017 28%)" }}>
+        <button onClick={go} disabled={!valid || busy}
+          style={{ width: "100%", padding: 15, borderRadius: 15, border: "none", fontWeight: 900, fontSize: 15, color: "#fff",
+                   background: "linear-gradient(135deg,#22c55e,#16a34a)", opacity: !valid || busy ? 0.5 : 1, cursor: valid && !busy ? "pointer" : "not-allowed" }}>
+          {busy ? "⏳ Opening Paystack…" : valid ? `💳 Pay GH₵ ${total.toFixed(2)} via Paystack` : "Enter an amount"}
+        </button>
+      </div>
     </div>
   );
 }

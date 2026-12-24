@@ -31,6 +31,7 @@ export default function Dashboard({ setPage, user }) {
   const [loading, setLoading] = useState(true);
   const [wallet, setWallet] = useState(null);
   const [walletFailed, setWalletFailed] = useState(false);
+  const [wtab, setWtab] = useState("all");   // all | in | out
   const [stats, setStats] = useState({ my_orders: 0, my_successful_orders: 0, transactions: [] });
 
   const isAgentActive = user?.role === "agent" && user?.agent_status === "approved";
@@ -67,7 +68,8 @@ export default function Dashboard({ setPage, user }) {
   }, [user, setPage]);
 
   const rate = stats.my_orders ? Math.round((stats.my_successful_orders / stats.my_orders) * 100) : 0;
-  const walletTxs = ((wallet && wallet.transactions) || []).slice(0, 3);
+  const allTxs = (wallet && wallet.transactions) || [];
+  const walletTxs = allTxs.filter((t) => wtab === "all" || (wtab === "in" ? t.type === "credit" : t.type !== "credit")).slice(0, 4);
   const name = user?.username || user?.email || "friend";
 
   return (
@@ -86,9 +88,20 @@ export default function Dashboard({ setPage, user }) {
             <div className="cd-w-lbl">Wallet balance</div>
             <div className="cd-w-bal">{wallet ? `GH₵ ${money(wallet.balance)}` : walletFailed ? "GH₵ --" : "…"}</div>
           </div>
-          <button className="cd-w-btn" onClick={() => setPage("wallet-topup")}>Top up</button>
+          <div className="cd-w-acts">
+            <button className="cd-w-btn" onClick={() => setPage("wallet-topup")}>+ Top up</button>
+            <button className="cd-w-btn cd-w-btn2" onClick={() => setPage("orders")}>Orders</button>
+          </div>
         </div>
         <p className="cd-w-hint">Pay from your wallet at checkout for a cheaper price. Top-ups are free, and the wallet is for buying only.</p>
+        {allTxs.length > 0 && (
+          <div className="cd-w-tabs" role="tablist" aria-label="Wallet activity">
+            {[["all", "All"], ["in", "Money in"], ["out", "Money out"]].map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={wtab === k} className={wtab === k ? "on" : ""} onClick={() => setWtab(k)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {allTxs.length > 0 && walletTxs.length === 0 && <p className="cd-w-hint">Nothing here yet.</p>}
         {walletTxs.length > 0 && (
           <div className="cd-w-list">
             {walletTxs.map((t, i) => (
@@ -178,10 +191,15 @@ const css = `
 .cd-name { font-size: 24px; font-weight: 800; color: #f4f6f9; margin: 2px 0 0; overflow-wrap: anywhere; line-height: 1.15; }
 
 .cd-wallet { padding: 16px 18px; border-radius: 22px; background: linear-gradient(135deg, #ffcf5a, #ffb020); color: #2a1c00; }
-.cd-w-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cd-w-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; }
 .cd-w-lbl { font-size: 12px; font-weight: 700; opacity: .8; }
-.cd-w-bal { font-size: 30px; font-weight: 800; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.cd-w-btn { border: 0; border-radius: 50px; padding: 11px 22px; background: #2a1c00; color: #ffcf5a; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; flex-shrink: 0; }
+.cd-w-bal { white-space: nowrap; font-size: 30px; font-weight: 800; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cd-w-btn { border: 0; border-radius: 50px; padding: 11px 16px; background: #2a1c00; color: #ffcf5a; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; flex-shrink: 0; }
+.cd-w-acts { display: flex; gap: 8px; flex-shrink: 0; }
+.cd-w-btn2 { background: rgba(42,28,0,.14); color: #2a1c00; }
+.cd-w-tabs { display: flex; gap: 6px; margin-top: 12px; }
+.cd-w-tabs button { border: 0; border-radius: 99px; padding: 5px 11px; background: rgba(42,28,0,.12); color: #4a3300; font: 700 12px inherit; font-family: inherit; cursor: pointer; }
+.cd-w-tabs button.on { background: #2a1c00; color: #ffcf5a; }
 .cd-w-hint { font-size: 12px; line-height: 1.5; margin: 10px 0 0; color: #4a3300; font-weight: 600; }
 .cd-w-list { margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(42,28,0,.28); }
 .cd-w-tx { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 3px 0; font-weight: 600; }
