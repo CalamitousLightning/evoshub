@@ -13,6 +13,7 @@
 
 import { TonConnectUI } from '@tonconnect/ui';
 import { appKitConfigured, connectWithAppKit, cancelAppKitConnect, reopenAppKitPicker, restoredAppKitProvider, disconnectAppKit, switchAppKitNetwork, nudgeAppKitConnection, appKitDiagnostics, openChosenWalletApp, liveWalletSession, waitForRelay } from './xera-appkit.js';
+import { addPasswordToggle } from './password-toggle.js';
 
 const API = window.XERA_API_BASE || (import.meta.env && import.meta.env.VITE_API_BASE_URL) || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8000' : 'https://api.evoshub.xyz');
 const $ = (id) => document.getElementById(id);
@@ -184,6 +185,7 @@ function confirmManualWithdraw(wallet, amountText) {
         );
         overlay.append(card);
         document.body.append(overlay);
+        addPasswordToggle(pw);
         pw.focus();
     });
 }

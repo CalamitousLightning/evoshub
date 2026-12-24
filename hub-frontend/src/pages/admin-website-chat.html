@@ -21,7 +21,7 @@
       <h1>Admin console</h1>
       <p>Everything for EVOXERA in one place. Sign in with your admin account, the same username and password used across the Evoxera ecosystem.</p>
       <input class="dx-input" id="dx-id" autocomplete="username" placeholder="Username or email">
-      <input class="dx-input" id="dx-pw" type="password" autocomplete="current-password" placeholder="Password">
+      <input class="dx-input" id="dx-pw" data-pw-toggle type="password" autocomplete="current-password" placeholder="Password">
       <button class="dx-btn" id="dx-login-btn" type="submit">Sign in</button>
       <div class="dx-error" id="dx-login-err" role="alert"></div>
       <p class="foot">Access is limited to active admin agents. Ask an existing admin to add you if your account isn't recognised.</p>
@@ -333,6 +333,7 @@
     </main>
   </div>
 </div>
+<script type="module" src="../js/password-toggle.js"></script>
 <script type="module" src="../js/admin-console.js"></script>
 </body>
 </html>
