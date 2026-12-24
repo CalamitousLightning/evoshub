@@ -1,0 +1,109 @@
+// DefenseCore: reads the security log from the server. The server decides who may read it (the owner, unless the
+// owner has given someone viewing access). Nothing on this page is trusted to protect anything.
+import { API_BASE, authHeaders, token } from './admin-console-session.js'
+
+const $ = (id) => document.getElementById(id)
+const LEVELS = ['info', 'notice', 'warning', 'high', 'critical']
+const AREAS = [['', 'All areas'], ['identity', 'Sign-ins'], ['admin_activity', 'Admin activity'], ['api', 'API access'], ['incident', 'Incidents'], ['integrity', 'System integrity'], ['infrastructure', 'Infrastructure']]
+const MODS = [
+  ['Sign-ins', 'Admin sign-ins, failed attempts and lockouts, plus XERA account events.', 'Live'],
+  ['Admin activity', 'Who changed what, and when: roles, access and approval decisions.', 'Live'],
+  ['API access', 'Unusual or repeated requests.', 'Planned'],
+  ['Incidents', 'Record, contain and close security problems.', 'Planned'],
+  ['System integrity', 'Unexpected setting or code changes.', 'Planned'],
+  ['Infrastructure', 'Servers, database and hosting health.', 'Later'],
+]
+const state = { hours: 24, level: '', area: '', data: null }
+let timer = null
+
+const msg = (t) => { $('dcMsg').textContent = t || '' }
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n }
+function ago(iso) {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)} min ago`
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`
+  return `${Math.round(s / 86400)} d ago`
+}
+const areaName = (a) => (AREAS.find(([id]) => id === a) || [a, a])[1]
+
+function drawLevels() {
+  const box = $('dcLevels'); box.textContent = ''
+  const stats = (state.data && state.data.stats) || {}
+  LEVELS.forEach((l) => {
+    const n = stats[l] || 0
+    const b = el('button', `dc-lv${n && (l === 'high' || l === 'critical') ? ' hot' : ''}`)
+    b.type = 'button'; b.dataset.l = l; b.setAttribute('aria-pressed', state.level === l ? 'true' : 'false')
+    b.append(el('b', '', String(n)), el('span', '', l))
+    box.append(b)
+  })
+}
+function drawAreas() {
+  const box = $('dcAreas'); box.textContent = ''
+  AREAS.slice(0, 3).forEach(([id, label]) => {
+    const b = el('button', 'dc-chip', label)
+    b.type = 'button'; b.dataset.a = id; b.setAttribute('aria-pressed', state.area === id ? 'true' : 'false')
+    box.append(b)
+  })
+}
+function drawList() {
+  const list = $('dcList'); list.textContent = ''
+  const events = (state.data && state.data.events) || []
+  $('dcCount').textContent = state.data ? `${events.length} shown` : ''
+  if (!events.length) {
+    const d = el('div', 'dc-empty')
+    d.append(el('b', '', state.level || state.area ? 'Nothing matches this filter.' : 'Nothing to report in this window.'),
+      document.createTextNode(state.level || state.area ? 'Clear the filter or widen the time window.' : 'Events appear here as admins sign in, access changes and approvals are decided.'))
+    list.append(d); return
+  }
+  events.forEach((e) => {
+    const row = el('article', 'dc-ev'); row.dataset.l = e.level
+    const t = el('time', '', ago(e.at)); t.dateTime = e.at; t.title = new Date(e.at).toLocaleString()
+    const tags = el('div', 'dc-tag')
+    tags.append(el('i', 'lvl', e.level), el('i', '', areaName(e.area)))
+    if (e.who) tags.append(el('i', '', e.who))
+    row.append(el('b', '', e.title), t)
+    if (e.detail) row.append(el('small', '', e.detail))
+    row.append(tags); list.append(row)
+  })
+}
+function drawMods() {
+  const box = $('dcMods'); box.textContent = ''
+  MODS.forEach(([name, desc, status]) => {
+    const m = el('div', `dc-mod${status === 'Live' ? ' live' : ''}`)
+    m.append(el('b', '', name), el('small', '', desc), el('em', '', status)); box.append(m)
+  })
+}
+function showBlocked(title, text, link) {
+  $('dcLevels').textContent = ''; $('dcAreas').textContent = ''; $('dcCount').textContent = ''
+  const list = $('dcList'); list.textContent = ''
+  const d = el('div', 'dc-empty'); d.append(el('b', '', title), document.createTextNode(text))
+  if (link) { d.append(document.createTextNode(' ')); const a = el('a', '', link[0]); a.href = link[1]; d.append(a) }
+  list.append(d)
+}
+
+async function load() {
+  msg('')
+  if (!token()) return showBlocked('You are not signed in.', 'Sign in to the admin console, then open DefenseCore again.', ['Sign in', '/phasepage'])
+  const q = new URLSearchParams({ hours: String(state.hours), limit: '100' })
+  if (state.level) q.set('level', state.level)
+  if (state.area) q.set('area', state.area)
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/central/security?${q}`, { headers: authHeaders() })
+    if (res.status === 401) return showBlocked('Your session has ended.', 'Sign in again to continue.', ['Sign in', '/phasepage'])
+    if (res.status === 403) return showBlocked('DefenseCore is for the owner.', 'The owner can give you viewing access from the Control centre.', ['Open Control centre', '/admin-central.html'])
+    if (!res.ok) throw new Error(String(res.status))
+    state.data = await res.json()
+    $('dcSub').textContent = `Security events across the platform. Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+    drawLevels(); drawAreas(); drawList()
+  } catch (e) { msg('Could not load the security log. Check your connection and refresh.') }
+}
+
+$('dcLevels').addEventListener('click', (e) => { const b = e.target.closest('.dc-lv'); if (!b) return; state.level = state.level === b.dataset.l ? '' : b.dataset.l; load() })
+$('dcAreas').addEventListener('click', (e) => { const b = e.target.closest('.dc-chip'); if (!b) return; state.area = b.dataset.a; load() })
+$('dcHours').addEventListener('change', (e) => { state.hours = Number(e.target.value) || 24; load() })
+$('dcRefresh').addEventListener('click', load)
+function schedule() { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 60000) }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load() })
+
+drawMods(); drawAreas(); load(); schedule()

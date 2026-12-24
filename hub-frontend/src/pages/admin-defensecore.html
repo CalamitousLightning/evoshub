@@ -1,130 +1,50 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#060810">
-  <meta name="color-scheme" content="dark">
-  <title>DefenseCore — Evoxera Admin</title>
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/app-home.css">
-  <link rel="stylesheet" href="../css/updates.css">
-  <style>
-    .dc-sev{--sc:#8e99ad}
-    .dc-sev[data-s=notice]{--sc:#4c7eff}.dc-sev[data-s=warning]{--sc:#f5b301}.dc-sev[data-s=high]{--sc:#ff8a3d}.dc-sev[data-s=critical]{--sc:#ff5a6a}
-    .dc-note{margin:0 0 18px;padding:12px 14px;border-radius:14px;background:rgba(245,179,1,.08);border:1px solid rgba(245,179,1,.28);color:#f1d48a;font-size:13px;line-height:1.45}
-    .dc-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:22px}
-    .dc-stat{padding:12px 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:center}
-    .dc-stat b{display:block;font-family:var(--display);font-size:22px;color:var(--sc)}
-    .dc-stat span{font-size:10.5px;letter-spacing:.08em;color:var(--dim)}
-    .dc-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
-    .dc-chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}
-    .dc-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-    .dc-list{display:grid;gap:10px;margin-bottom:28px}
-    .dc-ev{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:13px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-    .dc-dot{width:10px;height:10px;border-radius:50%;background:var(--sc);box-shadow:0 0 0 4px color-mix(in srgb,var(--sc) 22%,transparent)}
-    .dc-ev b{font-size:14px;font-weight:600}
-    .dc-ev time{font-size:12px;color:var(--dim)}
-    .dc-ev small{grid-column:2/-1;color:var(--dim);font-size:12.5px;line-height:1.4;word-break:break-word}
-    .dc-lvl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--sc);font-weight:600}
-    .dc-empty{padding:22px 16px;border-radius:16px;border:1px dashed var(--line);color:var(--dim);font-size:13.5px;line-height:1.5;text-align:center}
-    .dc-mods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:26px}
-    .dc-mod{padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-    .dc-mod b{display:block;font-size:14px;margin-bottom:4px}
-    .dc-mod small{display:block;font-size:12px;line-height:1.4;color:var(--dim);margin-bottom:8px}
-    .dc-mod span{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
-    .dc-rule{font-size:12.5px;color:var(--dim);line-height:1.5;margin:0 0 30px}
-    @media(min-width:760px){.dc-mods{grid-template-columns:repeat(3,1fr)}}
-  .embed .up-top{display:none}
-  </style>
-  <script type="module" src="../js/embed-flag.js"></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="color-scheme" content="dark light"/>
+<meta name="theme-color" content="#060810"/>
+<title>DefenseCore | EVOXERA</title>
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/admin-central.css" rel="stylesheet"/>
+<link href="../css/defensecore.css" rel="stylesheet"/>
+<script type="module" src="../js/embed-flag.js"></script>
 </head>
-<body class="ah-body">
-  <div class="ah">
-    <header class="up-top">
-      <a class="up-back" href="/appevoxera" aria-label="Back to the app">&lsaquo;</a>
-      <h1 class="up-h1">DefenseCore</h1>
-    </header>
-
-    <main>
-      <p class="dc-note" id="dcNote">Design only. Security logging is not switched on yet, so there are no events to show. Nothing on this page is connected to the server.</p>
-
-      <h2 class="ah-title">Last 24 hours</h2>
-      <div class="dc-stats" id="dcStats" aria-label="Events by level"></div>
-
-      <h2 class="ah-title">Security events</h2>
-      <div class="dc-chips" id="dcChips" role="group" aria-label="Filter by level"></div>
-      <div class="dc-list" id="dcList" aria-live="polite"></div>
-
-      <h2 class="ah-title">Protection areas</h2>
-      <div class="dc-mods">
-        <div class="dc-mod"><b>Identity</b><small>Sign-ins, failed attempts, sessions and role changes.</small><span>First to build</span></div>
-        <div class="dc-mod"><b>Admin activity</b><small>Who changed what, and when.</small><span>First to build</span></div>
-        <div class="dc-mod"><b>API access</b><small>Unusual or repeated requests.</small><span>Planned</span></div>
-        <div class="dc-mod"><b>Incidents</b><small>Record, contain and close security problems.</small><span>Planned</span></div>
-        <div class="dc-mod"><b>System integrity</b><small>Unexpected setting or code changes.</small><span>Planned</span></div>
-        <div class="dc-mod"><b>Infrastructure</b><small>Servers, database and hosting health.</small><span>Later</span></div>
+<body class="ac-body dc-body">
+<main class="dc-wrap">
+  <header class="dc-top">
+    <a class="dc-back" href="/admin-central.html">‹ Control centre</a>
+    <div class="dc-title">
+      <div><h1>DefenseCore</h1><p class="ac-sub" id="dcSub">Security events across the platform.</p></div>
+      <div class="dc-tools">
+        <label class="dc-range"><span class="dc-sr">Time window</span>
+          <select id="dcHours"><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select>
+        </label>
+        <button type="button" class="ac-btn ghost" id="dcRefresh">Refresh</button>
       </div>
-      <p class="dc-rule">Logs never store passwords, keys or tokens. Only admins can open this page once it is connected, and the server checks that on every request.</p>
-    </main>
-  </div>
-  <script>
-    (function () {
-      var LV = ['info', 'notice', 'warning', 'high', 'critical']
-      var SAMPLE = [
-        ['warning', 'Failed sign-in attempts', '5 attempts on one account in 2 minutes', '14:02'],
-        ['info', 'Admin sign-in', 'Admin session started', '13:40'],
-        ['notice', 'Role changed', 'An agent account was approved', '12:15'],
-        ['high', 'Unusual API traffic', 'Many requests from one source in 1 minute', '09:58'],
-        ['info', 'Admin sign-out', 'Admin session ended', '09:12']
-      ]
-      var preview = /[?&]preview=1\b/.test(location.search)
-      var events = preview ? SAMPLE : []
-      var cur = 'all'
-      var $ = function (id) { return document.getElementById(id) }
-      if (preview) $('dcNote').textContent = 'Design preview with sample events. These are not real.'
-      var stats = $('dcStats')
-      LV.forEach(function (l) {
-        var n = events.filter(function (e) { return e[0] === l }).length
-        stats.insertAdjacentHTML('beforeend', '<div class="dc-stat dc-sev" data-s="' + l + '"><b>' + n + '</b><span>' + l.toUpperCase() + '</span></div>')
-      })
-      var chips = $('dcChips')
-      ;['all'].concat(LV).forEach(function (l) {
-        var b = document.createElement('button')
-        b.type = 'button'; b.className = 'dc-chip'; b.dataset.l = l
-        b.textContent = l === 'all' ? 'All' : l.charAt(0).toUpperCase() + l.slice(1)
-        b.setAttribute('aria-pressed', l === 'all' ? 'true' : 'false')
-        chips.appendChild(b)
-      })
-      chips.addEventListener('click', function (e) {
-        var b = e.target.closest('.dc-chip'); if (!b) return
-        cur = b.dataset.l
-        chips.querySelectorAll('.dc-chip').forEach(function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false') })
-        draw()
-      })
-      function draw() {
-        var list = $('dcList'); list.textContent = ''
-        var rows = events.filter(function (e) { return cur === 'all' || e[0] === cur })
-        if (!rows.length) {
-          var d = document.createElement('div'); d.className = 'dc-empty'
-          d.textContent = events.length ? 'No events at this level.' : 'No security events yet. They will appear here once logging is switched on.'
-          list.appendChild(d); return
-        }
-        rows.forEach(function (e) {
-          var el = document.createElement('div'); el.className = 'dc-ev dc-sev'; el.dataset.s = e[0]
-          var dot = document.createElement('i'); dot.className = 'dc-dot'
-          var t = document.createElement('b'); t.textContent = e[1]
-          var tm = document.createElement('time'); tm.textContent = e[3]
-          var s = document.createElement('small'); s.textContent = e[2]
-          el.append(dot, t, tm, s); list.appendChild(el)
-        })
-      }
-      draw()
-    })()
-  </script>
+    </div>
+  </header>
+  <p class="ac-msg" id="dcMsg" role="status" aria-live="polite"></p>
+
+  <section aria-label="Events by level"><div class="dc-levels" id="dcLevels"></div></section>
+
+  <section aria-label="Security events">
+    <h2 class="ac-h">Security events <small id="dcCount"></small></h2>
+    <div class="dc-chips" id="dcAreas" role="group" aria-label="Filter by area"></div>
+    <div class="dc-list" id="dcList" aria-live="polite"></div>
+  </section>
+
+  <section aria-label="Protection areas">
+    <h2 class="ac-h">Protection areas</h2>
+    <div class="dc-mods" id="dcMods"></div>
+    <p class="dc-rule">Logs never hold passwords, keys or tokens, and never a full IP address. Only the owner can open this page unless the owner gives someone viewing access, and the server checks that on every request.</p>
+  </section>
+</main>
+<script type="module" src="../js/defensecore.js"></script>
 </body>
 </html>

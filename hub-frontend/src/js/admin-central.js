@@ -35,6 +35,9 @@ const AREA_GROUPS = [
     ['evosgpt', 'EVOSGPT', null],
     ['school', 'Evox School', null],
   ]],
+  ['Security', [
+    ['defensecore', 'DefenseCore', '/admin-defensecore.html'],
+  ]],
   ['Business', [
     ['support', 'Customer Care', null],
     ['finance', 'Finance and Reports', null],
