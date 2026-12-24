@@ -90,6 +90,7 @@ export default function DashXera() {
   });
   const [identifierDraft, setIdentifierDraft] = useState("");
   const [passwordDraft, setPasswordDraft] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -417,14 +418,27 @@ export default function DashXera() {
             value={identifierDraft}
             onChange={(e) => setIdentifierDraft(e.target.value)}
           />
-          <input
-            style={styles.input}
-            type="password"
-            autoComplete="current-password"
-            placeholder="Password"
-            value={passwordDraft}
-            onChange={(e) => setPasswordDraft(e.target.value)}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              style={{ ...styles.input, width: "100%", boxSizing: "border-box", paddingRight: 46 }}
+              type={showPw ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Password"
+              value={passwordDraft}
+              onChange={(e) => setPasswordDraft(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw((v) => !v)}
+              aria-label={showPw ? "Hide password" : "Show password"}
+              aria-pressed={showPw}
+              style={{ position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)", width: 40, height: 40, border: 0, background: "none", color: "#8d9ab8", cursor: "pointer", display: "grid", placeItems: "center", borderRadius: 10, padding: 0 }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {showPw ? (<><path d="M3 3l18 18" /><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2.1-2.7 3.3" /><path d="M6.2 7.7C4.2 9 2.9 10.9 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-1" /><path d="M9.9 10a3 3 0 0 0 4.1 4.1" /></>) : (<><path d="M2.5 12C3.5 10.2 7 6 12 6s8.5 4.2 9.5 6c-1 1.8-4.5 6-9.5 6s-8.5-4.2-9.5-6z" /><circle cx="12" cy="12" r="3" /></>)}
+              </svg>
+            </button>
+          </div>
           <button style={styles.primaryBtn} type="submit" disabled={loginBusy}>
             {loginBusy ? "Signing in…" : "Sign in"}
           </button>
