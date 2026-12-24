@@ -1,5 +1,5 @@
-// DefenseCore: reads the security log from the server. The server decides who may read it (the owner, unless the
-// owner has given someone viewing access). Nothing on this page is trusted to protect anything.
+// DefenseCore: reads the security log from the server. The server decides who may read it (every admin role except
+// investor). Nothing on this page is trusted to protect anything.
 import { API_BASE, authHeaders, token } from './admin-console-session.js'
 
 const $ = (id) => document.getElementById(id)
@@ -91,7 +91,7 @@ async function load() {
   try {
     const res = await fetch(`${API_BASE}/api/admin/central/security?${q}`, { headers: authHeaders() })
     if (res.status === 401) return showBlocked('Your session has ended.', 'Sign in again to continue.', ['Sign in', '/phasepage'])
-    if (res.status === 403) return showBlocked('DefenseCore is for the owner.', 'The owner can give you viewing access from the Control centre.', ['Open Control centre', '/admin-central.html'])
+    if (res.status === 403) return showBlocked('You do not have access to DefenseCore.', 'It is open to admins. If you are one, ask the owner to check your role.')
     if (!res.ok) throw new Error(String(res.status))
     state.data = await res.json()
     $('dcSub').textContent = `Security events across the platform. Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
@@ -105,5 +105,8 @@ $('dcHours').addEventListener('change', (e) => { state.hours = Number(e.target.v
 $('dcRefresh').addEventListener('click', load)
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 60000) }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load() })
+
+// The Control centre is the founder's console: only the owner is pointed back to it.
+fetch(`${API_BASE}/api/admin/central/me`, { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m && m.owner) $('dcBack').hidden = false }).catch(() => {})
 
 drawMods(); drawAreas(); load(); schedule()

@@ -18,7 +18,7 @@
 <body class="ac-body dc-body">
 <main class="dc-wrap">
   <header class="dc-top">
-    <a class="dc-back" href="/admin-central.html">‹ Control centre</a>
+    <a class="dc-back" id="dcBack" href="/admin-central.html" hidden>‹ Control centre</a>
     <div class="dc-title">
       <div><h1>DefenseCore</h1><p class="ac-sub" id="dcSub">Security events across the platform.</p></div>
       <div class="dc-tools">
@@ -42,7 +42,7 @@
   <section aria-label="Protection areas">
     <h2 class="ac-h">Protection areas</h2>
     <div class="dc-mods" id="dcMods"></div>
-    <p class="dc-rule">Logs never hold passwords, keys or tokens, and never a full IP address. Only the owner can open this page unless the owner gives someone viewing access, and the server checks that on every request.</p>
+    <p class="dc-rule">Logs never hold passwords, keys or tokens, and never a full IP address. Every admin can read this page but no one can change anything here. The server checks access on every request.</p>
   </section>
 </main>
 <script type="module" src="../js/defensecore.js"></script>
