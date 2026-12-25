@@ -42,6 +42,16 @@ function describe(lane) {
   return { word, tone };
 }
 
+// One card: the order still processing (newest first), otherwise the most recent delivered one. Display only.
+function pickMerged(d) {
+  const all = [d.evos, d.standard].filter((l) => l && l.state && l.state !== "idle" && l.ref);
+  if (!all.length) return { state: "idle" };
+  const pend = all.filter((l) => l.state === "processing" || l.state === "delayed");
+  const t = (x) => new Date(x || 0).getTime();
+  if (pend.length) return pend.sort((a, b) => t(b.placed_at) - t(a.placed_at))[0];
+  return all.sort((a, b) => t(b.delivered_at) - t(a.delivered_at))[0];
+}
+
 function Lane({ name, accent, lane }) {
   const st = lane.state;
   const idle = st === "idle";
@@ -69,6 +79,11 @@ function Lane({ name, accent, lane }) {
           </>
         ) : <><div>Placed …</div><div>Delivered …</div></>}
       </div>
+      {pending && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 5, fontSize: 10.5, opacity: 0.85 }}>
+          <span className="lane-spin" style={{ borderTopColor: color }} />Processing · Checking…
+        </div>
+      )}
       {word && (
         <div style={{ marginTop: 3, fontSize: 10.5, fontWeight: 700, lineHeight: 1.3, color, whiteSpace: "normal", overflowWrap: "anywhere" }}>{word}</div>
       )}
@@ -102,11 +117,8 @@ export default function LaneStrip() {
 
   return (
     <div style={{ margin: "10px 0 12px" }} aria-label="Delivery speed">
-      <style>{`@keyframes laneP{50%{opacity:.35}}.lane-dot{animation:laneP 1.8s infinite}`}</style>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-        <Lane name="EVOS lane" accent="#22c55e" lane={d.evos || EMPTY.evos} />
-        <Lane name="Standard lane" accent="#60a5fa" lane={d.standard || EMPTY.standard} />
-      </div>
+      <style>{`@keyframes laneP{50%{opacity:.35}}.lane-dot{animation:laneP 1.8s infinite}.lane-spin{width:11px;height:11px;border:2px solid rgba(255,255,255,.2);border-radius:50%;animation:laneS 1s linear infinite;flex:none}@keyframes laneS{to{transform:rotate(360deg)}}`}</style>
+      <Lane name="Merged lane" accent="#22c55e" lane={pickMerged(d)} />
       {d.checked_at && (
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 5, fontSize: 10.5, opacity: 0.65, lineHeight: 1.4 }}>
           <span>Last checked {stamp(d.checked_at)}</span>

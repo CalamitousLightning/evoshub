@@ -234,14 +234,16 @@ export default function App() {
         // FIX: explicitly clear both storages so no stale token lingers
         clearEvosdataSession();
         setUser(null);
-        navigate("home");
+        navigate("home", true);
     };
 
     // =========================
     // NAVIGATE
     // =========================
-    const navigate = (target) => {
+    const navigate = (target, stayHome = false) => {
         setMenuOpen(false);
+        // Signed-in people never see the guest Home: it sends them to their dashboard (agents to the agent one).
+        if (target === "home" && user && !stayHome) target = "dashboard";
         // Approved agents land on the agent dashboard; the customer view is opt-in (openCustomerView).
         if (target === "dashboard" && isAgentActive && !customerView) target = "agent-dashboard";
         if (target !== "dashboard") setCustomerView(false);
