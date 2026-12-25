@@ -4,6 +4,7 @@ import { asset } from "../lib/basePath";
 import { smartFetch } from "../config";
 import { isGhanaPhone, toGhanaPhone, GHANA_ONLY_MSG } from "../lib/ghanaPhone";
 
+import LaneStrip from "../components/LaneStrip";
 import FloatingSupport from "../components/FloatingSupport";
 const NETWORK_CONFIG = {
   MTN: {
@@ -951,6 +952,7 @@ export default function StorePage({ setPage }) {
         {step === 0 && (
           <div>
             <h2 className="st-pick">Choose a network</h2>
+            <LaneStrip />
 
             <div className="st-strips">
               {availableNetworks.map((netKey) => {
