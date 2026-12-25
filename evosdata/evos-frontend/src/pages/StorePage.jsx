@@ -874,6 +874,8 @@ export default function StorePage({ setPage }) {
   );
 
   const availableNetworks = [...new Set((store.prices || []).map((p) => p.network))];
+  const wa = (store.contacts?.whatsapp || "").trim(), ph = (store.contacts?.phone || "").trim(), em = (store.contacts?.email || "").trim();
+  const hasOwn = !!(wa || ph || em);
 
   const bundles = (store.prices || [])
     .filter((p) => p.network === network)
@@ -1119,15 +1121,33 @@ export default function StorePage({ setPage }) {
       )}
 
       {/* FLOATING SUPPORT */}
+      {/* The agent's own support contacts, when they set any; otherwise the EVOS ones. */}
       <FloatingSupport open={chatOpen} setOpen={setChatOpen} btnStyle={styles.floatBtn} popup={<>
         {chatOpen && (
           <div style={styles.chatPopup}>
             <div style={styles.chatHeader}>
-              <span style={{ fontWeight: 800, fontSize: 14, color: "#e5e7eb" }}>💬 EVOS Support</span>
+              <span style={{ fontWeight: 800, fontSize: 14, color: "#e5e7eb" }}>{hasOwn ? `💬 Support from ${store.agent_name}` : "💬 EVOS Support"}</span>
               <button style={styles.chatClose} onClick={() => setChatOpen(false)}>✕</button>
             </div>
             <p style={styles.chatMsg}>Hi! How can we help you? Choose an option 👇</p>
             <div style={styles.chatOptions}>
+              {hasOwn ? (<>
+                {wa && (
+                  <button style={styles.chatOption} onClick={() => window.open(`https://wa.me/233${wa.slice(1)}`, "_blank")}>
+                    💬 WhatsApp chat · {wa}
+                  </button>
+                )}
+                {ph && (
+                  <button style={styles.chatOption} onClick={() => { window.location.href = `tel:${ph}`; }}>
+                    📞 Call us · {ph}
+                  </button>
+                )}
+                {em && (
+                  <button style={styles.chatOption} onClick={() => { window.location.href = `mailto:${em}`; }}>
+                    📧 Email · {em}
+                  </button>
+                )}
+              </>) : (<>
               <button style={styles.chatOption}
                 onClick={() => window.open("https://wa.me/233537314125", "_blank")}>
                 💬 WhatsApp Chat
@@ -1140,6 +1160,7 @@ export default function StorePage({ setPage }) {
                 onClick={() => window.location.href = "mailto:support@evoshub.xyz"}>
                 📧 Email Support
               </button>
+              </>)}
             </div>
           </div>
         )}</>} />
