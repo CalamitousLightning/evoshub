@@ -29,6 +29,10 @@ export default function AgentStoreSettings({ user, setPage }) {
     const [storeNameSaving, setStoreNameSaving] = useState(false);
     const [storeNameMsg, setStoreNameMsg]     = useState("");
 
+    const [ct, setCt]           = useState({ whatsapp: "", phone: "", email: "" });
+    const [ctSaved, setCtSaved]   = useState({ whatsapp: "", phone: "", email: "" });
+    const [ctSaving, setCtSaving] = useState(false);
+    const [ctMsg, setCtMsg]       = useState("");
     const [storeLogo, setStoreLogo]               = useState("");   // saved (base64 data URI or "")
     const [storeLogoPreview, setStoreLogoPreview] = useState(""); // picked, not yet saved
     const [storeLogoSaving, setStoreLogoSaving]   = useState(false);
@@ -79,6 +83,11 @@ export default function AgentStoreSettings({ user, setPage }) {
                 setStoreLogo(logoData.logo || "");
                 setStoreLogoPreview(logoData.logo || "");
                 setStoreLink(buildStoreLink(user.id, currentName));
+                try {
+                    const cRes = await smartFetch(`/agent/store-contacts/${user.id}`, { headers });
+                    const c = await cRes.json();
+                    if (!c.error) { const v = { whatsapp: c.whatsapp || "", phone: c.phone || "", email: c.email || "" }; setCt(v); setCtSaved(v); }
+                } catch { /* contacts are optional */ }
             } catch (err) {
                 console.log(err);
                 setError("Failed to load store settings");
@@ -96,6 +105,30 @@ export default function AgentStoreSettings({ user, setPage }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch { alert("Copy failed"); }
+    };
+
+    const saveContacts = async () => {
+        setCtMsg("");
+        setCtSaving(true);
+        try {
+            const res = await smartFetch(`/agent/store-contacts`, {
+                method: "POST",
+                headers: agentHeaders(),
+                body: JSON.stringify({ agent_id: user.id, ...ct }),
+            });
+            const data = await res.json();
+            if (data.status === "success") {
+                const v = { whatsapp: data.whatsapp, phone: data.phone, email: data.email };
+                setCt(v); setCtSaved(v);
+                setCtMsg("✅ Saved. Your store now shows these.");
+            } else {
+                setCtMsg(data.error || "Failed to save");
+            }
+        } catch { setCtMsg("Network error"); }
+        finally {
+            setCtSaving(false);
+            setTimeout(() => setCtMsg(""), 3500);
+        }
     };
 
     const saveStoreName = async () => {
@@ -281,6 +314,28 @@ export default function AgentStoreSettings({ user, setPage }) {
                             >
                                 {storeNameSaving ? "Saving..." : "Save name"}
                             </button>
+                        </div>
+
+                        {/* SUPPORT CONTACTS */}
+                        <div style={styles.card}>
+                            <div style={styles.cardTitle}>Support contacts</div>
+                            <p style={styles.cardHint}>
+                                Shown to your customers when they tap the support button on your store. Leave a box empty to hide that option. With all three empty, customers see EVOS Support.
+                            </p>
+                            {[["whatsapp", "WhatsApp number", "tel", "0551234567"], ["phone", "Call number", "tel", "0201234567"], ["email", "Email (optional)", "email", "you@example.com"]].map(([k, label, type, ph]) => (
+                                <div key={k} style={{ marginBottom: 8 }}>
+                                    <div style={{ fontSize: 12, fontWeight: 700, margin: "6px 0 4px" }}>{label}</div>
+                                    <input type={type} inputMode={k === "email" ? "email" : "tel"} placeholder={ph} value={ct[k]} maxLength={k === "email" ? 120 : 16}
+                                        onChange={(e) => setCt({ ...ct, [k]: e.target.value })} style={styles.cardInput} />
+                                </div>
+                            ))}
+                            {ctMsg && <div style={{ fontSize: 12.5, fontWeight: 700, color: msgColor(ctMsg), marginBottom: 6 }}>{ctMsg}</div>}
+                            {(() => { const locked = ctSaving || (ct.whatsapp.trim() === ctSaved.whatsapp && ct.phone.trim() === ctSaved.phone && ct.email.trim() === ctSaved.email);
+                              return (
+                                <button onClick={saveContacts} disabled={locked}
+                                    style={{ ...styles.cardBtn, opacity: locked ? 0.45 : 1, cursor: locked ? "not-allowed" : "pointer" }}>
+                                    {ctSaving ? "Saving..." : "Save contacts"}
+                                </button>); })()}
                         </div>
 
                         {/* LOGO */}
