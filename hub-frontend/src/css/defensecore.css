@@ -49,6 +49,10 @@
 .dc-card-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .dc-card-t b{font-size:.96rem}
 .dc-card-t small{color:var(--ac-dim);font-size:.8rem}
+.dc-card-s{color:var(--ac-dim);font-size:.82rem;line-height:1.4;margin-top:2px}
+.dc-why{margin:8px 0 6px;padding:10px 12px;border-radius:12px;background:var(--ac-panel-2);border:1px solid var(--ac-line);display:flex;flex-direction:column;gap:7px;font-size:.84rem;line-height:1.5}
+.dc-why p{margin:0}
+.dc-why b{display:block;font-size:.78rem;color:var(--c);margin-bottom:1px}
 .dc-lvl{font-style:normal;font-size:.72rem;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c)}
 .dc-card-n{min-width:34px;text-align:center;font-weight:700;font-size:.9rem;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .dc-chev{width:9px;height:9px;border-right:2px solid var(--ac-dim);border-bottom:2px solid var(--ac-dim);transform:rotate(45deg);transition:transform .15s;margin:0 4px 3px}

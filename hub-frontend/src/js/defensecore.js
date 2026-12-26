@@ -1,6 +1,7 @@
 // DefenseCore: reads the security log from the server. The server decides who may read it (every admin role except
 // investor). Nothing on this page is trusted to protect anything.
 import { API_BASE, authHeaders, token } from './admin-console-session.js'
+import { explain } from './defensecore-explain.js'
 
 const $ = (id) => document.getElementById(id)
 const LEVELS = ['info', 'notice', 'warning', 'high', 'critical']
@@ -71,15 +72,22 @@ function drawCard(g, i) {
   head.setAttribute('aria-expanded', isOpen ? 'true' : 'false'); head.setAttribute('aria-controls', id)
   const t = el('span', 'dc-card-t')
   const who = g.people.size ? ` · ${g.people.size} ${g.people.size === 1 ? 'person' : 'people'}` : ''
-  t.append(el('b', '', g.title), el('small', '', `${areaName(g.area)}${who} · latest ${ago(g.events[0].at)}`))
+  const ex = explain(g.title, g.level)
+  t.append(el('b', '', g.title), el('small', '', `${areaName(g.area)}${who} · latest ${ago(g.events[0].at)}`), ...(ex.known ? [el('span', 'dc-card-s', ex.short)] : []))
   const n = el('span', 'dc-card-n', String(g.events.length)); n.title = `${g.events.length} ${g.events.length === 1 ? 'event' : 'events'}`
   head.append(t, el('i', 'dc-lvl', g.level), n, el('span', 'dc-chev'))
   const body = el('div', 'dc-card-b'); body.id = id; body.hidden = !isOpen
+  const why = el('div', 'dc-why')
+  ;[['What happened', ex.what], ['Usual reason', ex.why], ['What to do', ex.todo]].forEach(([k, v]) => {
+    const p = el('p'); p.append(el('b', '', k), document.createTextNode(v)); why.append(p)
+  })
+  body.append(why)
   g.events.slice(0, 100).forEach((e) => {
     const row = el('div', 'dc-row')
     const tm = el('time', '', stamp(e.at)); tm.dateTime = e.at; tm.title = new Date(e.at).toLocaleString()
     row.append(tm)
-    const txt = el('span', '', [e.who, e.detail].filter(Boolean).join(' · ') || 'No more detail')
+    const detail = e.detail === 'XERA account event' ? '' : e.detail
+    const txt = el('span', '', [e.who || (ex.anon && !detail ? ex.anon : ''), detail].filter(Boolean).join(' · ') || 'No more detail')
     if (e.level !== g.level) txt.append(el('i', 'dc-lvl', e.level))
     row.append(txt); body.append(row)
   })
