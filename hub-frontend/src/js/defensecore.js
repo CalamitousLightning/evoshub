@@ -5,7 +5,7 @@ import { explain } from './defensecore-explain.js'
 
 const $ = (id) => document.getElementById(id)
 const LEVELS = ['info', 'notice', 'warning', 'high', 'critical']
-const AREAS = [['', 'All areas'], ['identity', 'Sign-ins'], ['admin_activity', 'Admin activity'], ['api', 'API access'], ['incident', 'Incidents'], ['integrity', 'System integrity'], ['infrastructure', 'Infrastructure']]
+const AREAS = [['', 'All areas'], ['identity', 'Sign-ins and accounts'], ['admin_activity', 'Admin activity'], ['api', 'API access'], ['incident', 'Incidents'], ['integrity', 'System integrity'], ['infrastructure', 'Infrastructure']]
 const MODS = [
   ['Sign-ins', 'Admin sign-ins, failed attempts and lockouts, plus XERA account events.', 'Live'],
   ['Admin activity', 'Who changed what, and when: roles, access and approval decisions.', 'Live'],
@@ -51,6 +51,18 @@ const RANK = { info: 0, notice: 1, warning: 2, high: 3, critical: 4 }
 const open = new Set()   // cards the reader has opened; kept across refreshes
 const stamp = (iso) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
+// Most events seen inside any BURST_MIN-minute stretch. Events arrive newest first.
+const BURST_AT = 5, BURST_MIN = 10
+function burstOf(events) {
+  const t = events.map((e) => new Date(e.at).getTime()).filter((x) => !Number.isNaN(x))
+  let best = { n: 0, at: 0 }, j = 0
+  for (let i = 0; i < t.length; i++) {
+    while (t[j] - t[i] > BURST_MIN * 60000) j++
+    if (i - j + 1 > best.n) best = { n: i - j + 1, at: t[i] }
+  }
+  return best
+}
+
 // Events with the same title and area become one card. Click a card to see each event inside it.
 function groupEvents(events) {
   const map = new Map()
@@ -61,6 +73,11 @@ function groupEvents(events) {
     g.events.push(e)
     if (RANK[e.level] > RANK[g.level]) g.level = e.level
     if (e.who) g.people.add(e.who)
+  })
+  map.forEach((g) => {
+    g.burst = burstOf(g.events)
+    // A quiet event type that suddenly comes in a rush deserves a closer look: show it one level higher (display only).
+    if (g.burst.n >= BURST_AT && g.level === 'info') g.level = 'notice'
   })
   return [...map.values()].sort((a, b) => RANK[b.level] - RANK[a.level] || new Date(b.events[0].at) - new Date(a.events[0].at))
 }
@@ -73,10 +90,15 @@ function drawCard(g, i) {
   const t = el('span', 'dc-card-t')
   const who = g.people.size ? ` · ${g.people.size} ${g.people.size === 1 ? 'person' : 'people'}` : ''
   const ex = explain(g.title, g.level)
-  t.append(el('b', '', g.title), el('small', '', `${areaName(g.area)}${who} · latest ${ago(g.events[0].at)}`), ...(ex.known ? [el('span', 'dc-card-s', ex.short)] : []))
+  t.append(el('b', '', g.title), el('small', '', `${areaName(g.area)}${who} · latest ${ago(g.events[0].at)}`), ...(ex.known ? [el('span', 'dc-card-s', ex.short)] : []), ...(g.burst && g.burst.n >= BURST_AT ? [el('span', 'dc-card-burst', `${g.burst.n} within ${BURST_MIN} minutes`)] : []))
   const n = el('span', 'dc-card-n', String(g.events.length)); n.title = `${g.events.length} ${g.events.length === 1 ? 'event' : 'events'}`
   head.append(t, el('i', 'dc-lvl', g.level), n, el('span', 'dc-chev'))
   const body = el('div', 'dc-card-b'); body.id = id; body.hidden = !isOpen
+  if (g.burst && g.burst.n >= BURST_AT) {
+    const b = el('p', 'dc-burst')
+    b.append(el('b', '', `${g.burst.n} in ${BURST_MIN} minutes`), document.createTextNode(` around ${stamp(new Date(g.burst.at).toISOString())}. A rush like this is more likely a bot or a loop than a person, so the card is shown one level higher.`))
+    body.append(b)
+  }
   const why = el('div', 'dc-why')
   ;[['What happened', ex.what], ['Usual reason', ex.why], ['What to do', ex.todo]].forEach(([k, v]) => {
     const p = el('p'); p.append(el('b', '', k), document.createTextNode(v)); why.append(p)
