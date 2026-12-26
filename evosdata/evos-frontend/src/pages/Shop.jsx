@@ -156,6 +156,12 @@ export default function Shop({ setPage } = {}) {
     return () => { cancelled = true; };
   }, [network, bundle, bundlePrice]);
   // Fallback only (XERA-discounted price + fee when the wallet answer is missing): half-up rounding, same as the server.
+  // Same rule as the server: the fee may eat at most half the discount, so Paystack is never dearer than the table price.
+  const capFee = (final, list) => {
+    const f = Number(final), l = Number(list);
+    if (!(l > f)) return withFee(f);
+    return Math.max(f, Math.min(withFee(f), Math.round((l - (l - f) / 2) * 100) / 100, Math.round((l - 0.01) * 100) / 100));
+  };
   const withFee = (x) => Math.round(Number(x) * (1 + Number(psInfo?.surcharge_percent ?? 3) / 100) * 100 + 1e-6) / 100;
 
   // ── Wallet: the "scan". Asks the server if the wallet can pay (with or without the XERA discount). ──
@@ -202,7 +208,7 @@ export default function Shop({ setPage } = {}) {
   // Normal price (guest or signed in, no XERA discount) = the exact table price, no fee.
   // Only an XERA-discounted order pays discounted price + the Paystack fee.
   const payAmount = (user_id && xeraOn)
-    ? Number(wallet?.paystack_price_with_xera ?? withFee(xeraQuote.final_price))
+    ? Number(wallet?.paystack_price_with_xera ?? capFee(xeraQuote.final_price, xeraQuote.list_price))
     : Number(bundlePrice);
   const walletAmount = wallet ? Number(xeraOn ? (wallet.wallet_price_with_xera ?? wallet.wallet_price) : wallet.wallet_price) : 0;
   // One stable number: no flicker between fee-added guesses while the server answers.
@@ -831,7 +837,7 @@ export default function Shop({ setPage } = {}) {
       {offerOpen && xeraQuote?.eligible && (() => {
         const final = Number(xeraQuote.final_price);
         const walletWith = Number(wallet?.wallet_price_with_xera ?? final);
-        const paystackWith = Number(wallet?.paystack_price_with_xera ?? withFee(final));
+        const paystackWith = Number(wallet?.paystack_price_with_xera ?? capFee(final, xeraQuote.list_price));
         const btn = { width: "100%", padding: "11px 12px", borderRadius: 12, fontSize: 14, fontWeight: 800, cursor: "pointer", marginTop: 8 };
         return (
           <div style={styles.verifyOverlay}>
