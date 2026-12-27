@@ -9,15 +9,20 @@ one-time legacy-balance migration.
 
 ## 1. Blocking decision — read this first
 
-**There is no approved BNB/TON supply split.** `XERA-smart-contract-architecture.md`
-(already in this repo) explicitly lists it as an open decision, not a
-settled one. Per your own instruction, I have not invented a number.
-Every contract and script takes the per-chain supply as a deployment-time
-argument (`XERA_BNB_CHAIN_SUPPLY` for BNB, `mintableSupply` constructor arg
-for TON's `XeraJettonMinter`) rather than a hard-coded constant, so nothing
-here is blocked on it — but you cannot deploy to mainnet (or meaningfully
-test the "combined caps = 500,000,000" invariant end-to-end) until you
-decide it. The two values must sum to exactly 500,000,000.
+**Decision (founder): BNB holds all 500,000,000 for now. TON is locked.**
+
+| | BNB | TON | Total |
+|---|---|---|---|
+| Now | 500,000,000 (minted once, checked on BscScan) | 0 (locked: not deployed, nothing minted) | 500,000,000 |
+| After the planned burn | 400,000,000 | 100,000,000 | 500,000,000 |
+
+The burn is planned, not guaranteed, and has not happened. 100,000,000 XERA
+on BNB are burned by the treasury (the token has `burn()`), funded by
+collected discounts and P2P charges, tracked in a fees-collected -> burned
+ledger. It is an Owner-only critical action and is never automatic. TON may
+only be deployed and minted (`mintableSupply` = 100,000,000) after the burn
+transaction is verified on-chain; until then the TON deploy value stays 0 /
+undeployed. This stays off public pages.
 
 ## 2. Contract architecture
 
@@ -49,9 +54,8 @@ TON (blockchain/ton/contracts/)
 
 ```
 Total XERA           = 500,000,000  (constant, both chains combined)
-BNB chain supply     = <BLOCKED — see section 1>
-TON chain supply     = <BLOCKED — see section 1>
-BNB + TON            = 500,000,000  (must hold exactly)
+NOW:        BNB 500,000,000 + TON 0 (locked)            = 500,000,000
+AFTER BURN: BNB 400,000,000 + TON 100,000,000 (planned) = 500,000,000
 ```
 
 ## 4. Public / EVOXERA allocation
@@ -306,7 +310,7 @@ DEPLOYER_PRIVATE_KEY=
 BSC_TESTNET_RPC_URL=
 BSC_MAINNET_RPC_URL=
 BSCSCAN_API_KEY=
-XERA_BNB_CHAIN_SUPPLY=              # BLOCKED — see section 1
+XERA_BNB_CHAIN_SUPPLY=500000000     # now; becomes 400000000 only on a fresh deploy, never by this env var alone (see section 1)
 XERA_VAULT_MULTISIG_ADDRESS=
 XERA_GOVERNANCE_MULTISIG_ADDRESS=
 XERA_TIMELOCK_ADDRESS=
