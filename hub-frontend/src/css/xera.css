@@ -1472,3 +1472,24 @@ body{
 .tr-small{margin:10px 2px 0;font-size:.74rem;line-height:1.5;color:var(--text-dim)}
 .tr-open{cursor:pointer;text-decoration:none;text-align:center;background:rgba(255,255,255,.1);color:var(--text)}
 .tr-open:hover{background:rgba(255,255,255,.14)}
+
+/* Trade tab: live markets (display only) */
+.mk{margin-top:22px}
+.mk-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
+.mk-head h2{margin:0;font-size:1rem;font-family:var(--font-display)}
+.mk-upd{font-size:.74rem;color:var(--text-dim)}
+.mk-tabs{display:flex;gap:6px;margin-bottom:8px}
+.mk-tabs button{font:inherit;font-size:.78rem;padding:6px 12px;border-radius:99px;border:0;background:rgba(255,255,255,.05);color:var(--text-dim);cursor:pointer}
+.mk-tabs button.on{background:var(--accent);color:#fff;font-weight:700}
+.mk-list,.mk-xera{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.mk-list{padding:2px 14px}
+.mk-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--border)}
+.mk-list .mk-row:last-child{border-bottom:0}
+.mk-dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.8rem;color:#fff;flex:none;background:var(--accent)}
+.mk-nm{flex:1;min-width:0}.mk-nm b{display:block;font-size:.9rem}.mk-nm small{color:var(--text-dim);font-size:.72rem}
+.mk-pr{text-align:right;min-width:92px}.mk-pr b{display:block;font-size:.9rem}.mk-pr small{font-size:.72rem;font-weight:700}
+.mk-pr .up{color:var(--success)}.mk-pr .dn{color:var(--danger)}
+.mk-xera{margin-top:10px;padding:2px 14px;border-bottom:0}.mk-xera.mk-row{border-bottom:1px solid var(--border)}
+.mk-nl{color:var(--text-dim);font-weight:600;font-size:.82rem}
+.mk-msg{margin:0;padding:18px 2px;font-size:.84rem;color:var(--text-dim)}
+.mk-note{margin:10px 2px 0;font-size:.74rem;line-height:1.5;color:var(--text-dim)}

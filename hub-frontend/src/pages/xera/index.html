@@ -403,6 +403,18 @@
               <p class="tr-small">You will sign every transaction in your own wallet. Prices can move quickly and nothing is guaranteed.</p>
             </article>
           </div>
+
+          <section class="mk" id="mkBox" aria-labelledby="mkTitle">
+            <div class="mk-head"><h2 id="mkTitle">Live markets</h2><span id="mkUpdated" class="mk-upd"></span></div>
+            <div class="mk-tabs" role="group" aria-label="Sort markets">
+              <button type="button" class="on" data-mk="top" aria-pressed="true">Top</button>
+              <button type="button" data-mk="gain" aria-pressed="false">Gainers</button>
+              <button type="button" data-mk="lose" aria-pressed="false">Losers</button>
+            </div>
+            <div class="mk-list" id="mkList"><p class="mk-msg">Loading prices&hellip;</p></div>
+            <div class="mk-row mk-xera"><span class="mk-dot">X</span><div class="mk-nm"><b>XERA</b><small>EVOXERA</small></div><div class="mk-pr"><b class="mk-nl">Not listed yet</b></div></div>
+            <p class="mk-note">Percent is the 24-hour change; the line is the last 7 days. Prices come from public market data and are for information only. You can't buy or sell these tokens in EVOS Hub. Prices change quickly and are not advice.</p>
+          </section>
         </section>
 
         <!-- ---------------- BLOCKCHAIN ---------------- -->
@@ -851,6 +863,7 @@
 <script src="../../js/xera-id.js" type="module"></script>
 <script src="../../js/password-toggle.js" type="module"></script>
 <script src="../../js/xera-account-folder.js" type="module"></script>
+<script src="../../js/xera-markets.js" type="module"></script>
 <script src="../../js/install-fab.js" type="module"></script>
 <script src="/hub-back.js" defer></script>
 <script src="/socials.js" defer></script>
