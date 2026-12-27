@@ -1452,3 +1452,23 @@ body{
 .chain-step.is-done .chain-step-dot,.chain-step.is-ready .chain-step-dot{background:#1f9d62;border-color:#1f9d62;color:#fff}
 .chain-step.is-done em,.chain-step.is-ready em{color:#3ecf8e}
 .chain-step.is-failed{border-color:#e5484d}.chain-step.is-failed .chain-step-dot{border-color:#e5484d;color:#e5484d}.chain-step.is-failed em{color:#ff6b70}
+
+/* Trade tab: two plain cards (internal exchange paused, DEX coming soon) */
+.tr-cards{display:flex;flex-direction:column;gap:12px}
+.tr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.tr-row{display:flex;align-items:flex-start;gap:12px}
+.tr-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);flex:none}
+.tr-ic svg{width:22px;height:22px}
+.tr-txt{flex:1;min-width:0}
+.tr-txt h2{margin:0;font-size:1rem;font-family:var(--font-display)}
+.tr-txt p{margin:4px 0 0;font-size:.82rem;line-height:1.45;color:var(--text-dim)}
+.tr-pill{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:99px;flex:none;white-space:nowrap}
+.tr-paused{background:rgba(255,255,255,.07);color:var(--text-dim)}
+.tr-soon{background:var(--accent-soft);color:#9db9ff}
+.tr-btn{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:14px;font:inherit;font-size:.9rem;font-weight:700;background:rgba(255,255,255,.06);color:var(--text-dim);cursor:not-allowed}
+.tr-dex{background:linear-gradient(160deg,rgba(76,126,255,.18),var(--surface) 58%);border-color:rgba(76,126,255,.35)}
+.tr-dex .tr-ic{background:rgba(76,126,255,.2);color:#9db9ff}
+.tr-dex .tr-btn{background:rgba(76,126,255,.2);color:#aac4ff}
+.tr-small{margin:10px 2px 0;font-size:.74rem;line-height:1.5;color:var(--text-dim)}
+.tr-open{cursor:pointer;text-decoration:none;text-align:center;background:rgba(255,255,255,.1);color:var(--text)}
+.tr-open:hover{background:rgba(255,255,255,.14)}
