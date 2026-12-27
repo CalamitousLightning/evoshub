@@ -84,3 +84,7 @@ Per section 14 of the brief: `admin` on `XeraMiningDistributor` and
 before mainnet. TON's ecosystem multisig contracts (e.g. the standard
 `multisig.fc` used by major TON wallets) are the recommended vehicle —
 deploy one and pass its address as `admin` at contract init.
+
+## Supply status
+
+TON is locked: do not deploy or mint until the planned 100,000,000 BNB burn is verified on-chain. `mintableSupply` after that is 100,000,000 (see `blockchain/xera-economics.json`).

@@ -251,7 +251,7 @@ I have **not** written any contract code — this document is the review checkpo
 
 1. Option A vs. B for mining (§0.1)
 2. The vault/allocation custody model (§0.2)
-3. The BNB/TON supply split for the 500M cap (§A.1)
+3. ~~The BNB/TON supply split for the 500M cap (§A.1)~~ Decided: BNB 500M and TON 0 (locked) now; after the planned 100M burn, BNB 400M and TON 100M (see BLOCKCHAIN_INTEGRATION.md §1)
 4. Multisig signer counts/thresholds for BNB and TON
 
 ...I'll move to writing `XeraToken.sol` and the TON minter first (the two things everything else depends on), then the supporting contracts, then the Hardhat/Foundry test suite — nothing touching the existing FastAPI/Supabase mining code.

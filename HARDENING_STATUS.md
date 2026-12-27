@@ -131,8 +131,9 @@ Single source of truth: `blockchain/xera-economics.json`.
 
 ```
 Total supply            500,000,000 XERA
-  BNB chain cap         400,000,000
-  TON chain cap         100,000,000   (sum validated by a DB trigger, fails closed)
+  BNB chain cap         500,000,000   (now; 400,000,000 after the planned burn)
+  TON chain cap         0             (locked now; 100,000,000 after the burn is verified on-chain)
+  (sum validated by a DB trigger, fails closed)
 
 Ecosystem allocation
   Public                425,000,000
