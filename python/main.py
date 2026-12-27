@@ -29,6 +29,7 @@ from xera.routes import router as xera_router
 from xera.exchange import router as xera_exchange_router
 from xera.markets import router as xera_markets_router
 from xera.routes_admin_exchange import router as xera_admin_exchange_router
+from xera.routes_admin_gifts import router as xera_admin_gifts_router
 from xera.routes_admin import router as xera_admin_router
 from xera.routes_developers import router as developers_router, admin_router as developers_admin_router
 from xera.routes_central_admin import router as central_admin_router
@@ -155,6 +156,7 @@ app.include_router(xera_router, prefix="/api/xera", tags=["xera"])
 app.include_router(xera_exchange_router, prefix="/api/xera", tags=["xera-exchange"])
 app.include_router(xera_markets_router, prefix="/api/xera", tags=["xera-markets"])
 app.include_router(xera_admin_exchange_router, prefix="/api/admin/xera/exchange", tags=["xera-admin-exchange"])
+app.include_router(xera_admin_gifts_router, prefix="/api/admin/gift-day", tags=["gift-day-admin"])
 app.include_router(xera_admin_router, prefix="/api/admin/xera", tags=["xera-admin"])
 app.include_router(developers_router, prefix="/api/developers", tags=["developers"])
 app.include_router(developers_admin_router, prefix="/api/admin/developers", tags=["developers-admin"])
