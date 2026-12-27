@@ -59,7 +59,7 @@ function renderStatus() {
   const s = S.st;
   if (!s) {
     setPill('closed', 'Not open yet');
-    const c = $('xxClosed'); c.hidden = false; c.textContent = "The XERA exchange isn't open yet. Mining and your balance are not affected, and nothing here is a real price until it opens.";
+    const c = $('xxClosed'); c.hidden = false; c.textContent = "The internal exchange is paused while XERA trading infrastructure evolves. You can look around, but buying and selling is switched off. Your balance and mining are not affected.";
     ['xxPrice', 'xxHigh', 'xxLow', 'xxVol'].forEach((i) => { $(i).textContent = '—'; });
     $('xxPrice100').textContent = 'No price yet'; $('xxChg').textContent = '—'; $('xxChg').dataset.d = 'flat';
     $('xxAllowTx').textContent = '—'; $('xxAllowBar').style.width = '0';
@@ -71,7 +71,7 @@ function renderStatus() {
   // While the exchange runs in test mode the server says so in its message. Show it, so nobody thinks real money is involved.
   if (!PREVIEW) { const t = $('xxSample'); const test = s.status === 'open' && /test/i.test(s.message || ''); t.hidden = !test; if (test) t.textContent = s.message; }
   if (s.status === 'maintenance') c.textContent = s.message || 'The exchange is in maintenance. Buying and selling are paused. Your balance and mining are not affected.';
-  else if (s.status !== 'open') c.textContent = s.message || 'The exchange is temporarily closed. Your balance and mining are not affected.';
+  else if (s.status !== 'open') c.textContent = s.message || 'The internal exchange is paused while XERA trading infrastructure evolves. You can look around, but buying and selling is switched off. Your balance and mining are not affected.';
   const p = s.price || {};
   if (p.ghs_per_xera != null) {
     $('xxPrice').textContent = price(p.ghs_per_xera);
