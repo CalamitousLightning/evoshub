@@ -226,6 +226,59 @@
       </section>
 
       <!-- XERA P2P review -->
+      <!-- Weekend gifts (Owner only) -->
+      <section id="sec-gifts" hidden>
+        <div class="dx-stack">
+          <p class="dx-card dx-panel dx-note" style="font-size:12.5px">
+            <b>Owner only.</b> On a gift day, make codes and paste them in the channel. A customer with an account and enough paid data purchases that day can use one code and gets a random gift. One code is one person, and one win per person per day. Nothing here runs by itself.
+          </p>
+          <p class="banner-error" id="gf-err" role="alert" hidden></p>
+          <div class="dx-kpis" id="gf-kpis"></div>
+
+          <div class="dx-card dx-panel">
+            <div class="dx-panel-head"><h2 class="dx-panel-title">Gift days</h2><span class="dx-note" id="gf-today"></span></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <label class="dx-note">Default day <select class="dx-select" id="gf-weekday" style="width:auto"></select></label>
+              <label class="dx-note"><input type="checkbox" id="gf-enabled"> Default day on</label>
+              <label class="dx-note">Purchases needed <input class="dx-input" id="gf-min" type="number" min="1" max="20" style="width:80px"></label>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+              <input class="dx-input" id="gf-day" type="date" style="width:auto">
+              <select class="dx-select" id="gf-daykind" style="width:auto"><option value="extra">Extra gift day</option><option value="off">Switch this day off</option></select>
+              <button type="button" class="dx-btn sm" id="gf-dayadd">Add day</button>
+            </div>
+            <div id="gf-days" style="margin-top:10px"></div>
+          </div>
+
+          <div class="dx-card dx-panel">
+            <div class="dx-panel-head"><h2 class="dx-panel-title">Gifts and chances</h2><span class="dx-note" id="gf-sum"></span></div>
+            <div id="gf-pool"></div>
+            <button type="button" class="dx-btn ghost sm" id="gf-addgift" style="margin-top:8px">Add a gift</button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+              <label class="dx-note">Budget per day (GH&#8373;) <input class="dx-input" id="gf-cap" type="number" min="0" step="1" style="width:110px"></label>
+              <label class="dx-note">1GB counted as (GH&#8373;) <input class="dx-input" id="gf-datacost" type="number" min="0" step="0.5" style="width:110px"></label>
+              <label class="dx-note">XERA per day <input class="dx-input" id="gf-xcap" type="number" min="0" step="10" style="width:110px"></label>
+            </div>
+            <div style="margin-top:12px"><button type="button" class="dx-btn" id="gf-save">Save changes</button></div>
+          </div>
+
+          <div class="dx-card dx-panel">
+            <div class="dx-panel-head"><h2 class="dx-panel-title">Codes</h2></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <input class="dx-input" id="gf-cdate" type="date" style="width:auto">
+              <label class="dx-note">How many <input class="dx-input" id="gf-count" type="number" min="1" max="500" value="50" style="width:90px"></label>
+              <button type="button" class="dx-btn" id="gf-gen">Generate codes</button>
+              <button type="button" class="dx-btn ghost sm" id="gf-copy">Copy unused codes</button>
+              <button type="button" class="dx-btn danger sm" id="gf-void">Cancel unused codes</button>
+            </div>
+            <div class="dx-table-wrap" style="margin-top:12px"><table class="dx-table">
+              <thead><tr><th>Code</th><th>Status</th><th>Won by</th><th>Gift</th><th>Payout</th></tr></thead>
+              <tbody id="gf-rows"><tr><td colspan="5" class="dx-dim">Loading…</td></tr></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
       <section id="sec-p2p" hidden>
         <div class="dx-stack" style="max-width:980px">
           <p class="dx-card dx-panel dx-note" style="font-size:12.5px">
