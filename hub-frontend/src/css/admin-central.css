@@ -162,3 +162,29 @@ a.ac-tile:hover{border-color:var(--ac-line-2)}
 .ac-needs:empty{display:none}
 .ac-stats>:last-child:nth-child(odd){grid-column:1/-1}
 @media (min-width:760px){.ac-stats>:last-child:nth-child(odd){grid-column:auto}}
+
+/* Weekend gifts panel (owner). The panel's markup uses the older console's dx-* class names; here they are styled for this page. */
+.gf-root{display:grid;gap:14px}
+.gf-root .dx-stack{display:grid;gap:14px}
+.gf-root .dx-card,.gf-root .dx-panel{border:1px solid var(--ac-line);border-radius:20px;background:var(--ac-panel);padding:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.gf-root .dx-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.gf-root .dx-panel-title{margin:0;font-size:1.05rem}
+.gf-root .dx-note,.gf-root .dx-dim{color:var(--ac-dim);font-size:.85rem}
+.gf-root .dx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.gf-root .dx-kpi .l{color:var(--ac-dim);font-size:.8rem}
+.gf-root .dx-kpi .v{font-size:1.2rem;font-weight:700;margin-top:4px}
+.gf-root .dx-kpi .f{color:var(--ac-dim);font-size:.78rem;margin-top:2px}
+.gf-root .dx-input,.gf-root .dx-select{padding:9px 11px;border-radius:12px;border:1px solid var(--ac-line-2);background:var(--ac-input);color:var(--ac-text);font:inherit;max-width:100%}
+.gf-root .dx-btn{padding:9px 16px;border-radius:12px;border:0;background:var(--ac-blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.gf-root .dx-btn.ghost{background:transparent;border:1px solid var(--ac-line-2);color:var(--ac-text)}
+.gf-root .dx-btn.danger{background:transparent;border:1px solid var(--ac-red);color:var(--ac-red)}
+.gf-root .dx-btn.sm{padding:6px 12px;font-size:.85rem}
+.gf-root .dx-pill{padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--ac-panel-2);border:1px solid var(--ac-line-2)}
+.gf-root .dx-pill.ok{color:var(--ac-green)}.gf-root .dx-pill.warn{color:var(--ac-amber)}
+.gf-root .dx-table-wrap{overflow-x:auto}
+.gf-root .dx-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.gf-root .dx-table th,.gf-root .dx-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ac-line)}
+.gf-root .dx-table th{color:var(--ac-dim);font-weight:600}
+.gf-root code{background:var(--ac-panel-2);padding:2px 7px;border-radius:6px;letter-spacing:1px}
+.gf-root .banner-error{margin:0;padding:10px 12px;border-radius:12px;border:1px solid var(--ac-red);color:var(--ac-red)}
+.gf-root [hidden]{display:none!important}
