@@ -84,7 +84,7 @@
       </div>
       <div class="field">
         <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password" required/>
+        <input id="password" data-pw-toggle type="password" autocomplete="current-password" required/>
       </div>
       <p class="auth-foot" style="text-align:right;margin:-4px 0 12px"><a class="linklike" id="forgotLink" href="/evosdata/forgot-password">Forgot password?</a></p>
       <button class="btn" type="submit">Sign in</button>
@@ -110,12 +110,12 @@
       </div>
       <div class="field">
         <label for="regPassword">Password</label>
-        <input id="regPassword" type="password" autocomplete="new-password" minlength="8" required/>
+        <input id="regPassword" data-pw-toggle type="password" autocomplete="new-password" minlength="8" required/>
         <span class="field-hint">At least 8 characters.</span>
       </div>
       <div class="field">
         <label for="regPassword2">Confirm password</label>
-        <input id="regPassword2" type="password" autocomplete="new-password" minlength="8" required/>
+        <input id="regPassword2" data-pw-toggle type="password" autocomplete="new-password" minlength="8" required/>
       </div>
       <div class="field">
         <label for="regRef">Invite code <span class="opt">(optional)</span></label>
@@ -143,30 +143,8 @@
     </div>
   </form>
 </div>
+<script type="module" src="../js/password-toggle.js"></script>
 <script type="module" src="../js/hub-login.js"></script>
-<script>
-// Show/hide password buttons. Wraps each password box; the form logic is untouched.
-(function () {
-  var eye = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12C3.5 10.2 7 6 12 6s8.5 4.2 9.5 6c-1 1.8-4.5 6-9.5 6s-8.5-4.2-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var eyeOff = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2.1-2.7 3.3"/><path d="M6.2 7.7C4.2 9 2.9 10.9 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-1"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>';
-  ['password', 'regPassword', 'regPassword2'].forEach(function (id) {
-    var input = document.getElementById(id);
-    if (!input || !input.parentNode) return;
-    var wrap = document.createElement('span');
-    wrap.className = 'pw-wrap';
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(input);
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'pw-eye'; b.setAttribute('aria-label', 'Show password'); b.innerHTML = eye;
-    b.addEventListener('click', function () {
-      var show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      b.innerHTML = show ? eyeOff : eye;
-      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    });
-    wrap.appendChild(b);
-  });
-})();
-</script>
+<script type="module" src="../js/gift-banner.js"></script>
 </body>
 </html>

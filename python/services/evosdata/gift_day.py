@@ -39,6 +39,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from services.evosdata import spin
+from utils.rate_limit import limiter
 
 logger = logging.getLogger("gift_day")
 
@@ -303,6 +304,25 @@ class ClaimBody(BaseModel):
     code_id: int
     phone: str
     network: str
+
+
+_pub = {"at": 0.0, "val": {"active": False}}
+
+
+@router.get("/public")
+@limiter.limit("60/minute")
+def public_status(request: Request):
+    """Signed-out safe: only 'is there a free gift day with codes today' (for the Hub announcement). No codes, no counts."""
+    now = time.time()
+    if now - _pub["at"] > 30:
+        try:
+            st = day_status()
+            _pub["val"] = {"active": bool(st["active"] and st["totals"]["open"] > 0), "date": st["date"]}
+        except Exception as exc:
+            logger.error("GIFT DAY: public status failed: %s", exc)
+            _pub["val"] = {"active": False}
+        _pub["at"] = now
+    return _pub["val"]
 
 
 @router.get("/status")
