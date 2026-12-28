@@ -238,3 +238,9 @@ def test_data_gift_waits_for_the_number(world, monkeypatch):
     monkeypatch.setattr(gd.spin, "available_networks", lambda gb: {"MTN": {"available": True}})
     r = _redeem(7, "AAAAAAA")
     assert r["kind"] == "DATA" and r["needs_number"] and r["payout"] == "pick_number"
+
+
+def test_gift_day_with_no_codes_shows_no_announcement(world):
+    assert gd.day_status()["active"] is True
+    world.t["gift_codes"].clear()
+    assert gd.day_status()["active"] is False      # the public announcement follows this flag
