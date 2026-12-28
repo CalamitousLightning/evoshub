@@ -53,6 +53,7 @@ const ICON = {
   people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 010 5.8"/><path d="M18 14.3c1.8.8 3 2.6 3 4.7"/>',
   audit: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
   summary: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  gifts: '<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H8a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4a2.5 2.5 0 000-5C13 2 12 7 12 7z"/>',
 }
 const SECTIONS = [
   ['Command', [['overview', 'Overview', 'Overview', 'What needs you, and where you can work.']]],
@@ -61,12 +62,13 @@ const SECTIONS = [
     ['developers', 'Projects', 'Developer projects', 'Projects waiting for a review, and the ones already live.'],
   ]],
   ['Access', [['people', 'People', 'People and roles', 'Everyone with admin access, grouped under their role.']]],
+  ['Rewards', [['gifts', 'Gifts', 'Weekend gifts', 'Gift days, gifts and codes. Only the owner can change these.']]],
   ['Records', [
     ['audit', 'Audit', 'Audit trail', 'Every access change and decision, kept permanently.'],
     ['summary', 'Summary', 'Summary', 'Totals only. No names, emails or balances.'],
   ]],
 ]
-const NEEDS = { overview: () => true, approvals: () => can('admin:approvals:view'), developers: () => can('developers:submissions:view'), people: () => can('admin:users:view'), audit: () => can('admin:audit:view'), summary: () => can('reports:summary:view') }
+const NEEDS = { overview: () => true, gifts: () => !!(me && me.owner), approvals: () => can('admin:approvals:view'), developers: () => can('developers:submissions:view'), people: () => can('admin:users:view'), audit: () => can('admin:audit:view'), summary: () => can('reports:summary:view') }
 let counts = { approvals: 0, developers: 0 }
 
 function tabs() {
@@ -234,6 +236,7 @@ async function render() {
     else if (tab === 'people') await people()
     else if (tab === 'audit') await audit()
     else if (tab === 'summary') await summary()
+    else if (tab === 'gifts') await (await import('./admin-console-gifts.js')).mountGifts($('acBody'))
   } catch (e) { msg(e.message) }
   tabs()
 }
