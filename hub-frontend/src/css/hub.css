@@ -447,3 +447,36 @@ body.hub-body{
 @media (min-width:821px){
   .hh-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 }
+
+/* Ecosystem folders (same as the app home) */
+button.hh-app{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.hh-tile .hh-fold{position:absolute;inset:7px;display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:center}
+.hh-fold i{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.22);color:#fff}
+.hh-fold i svg{width:55%;height:55%}
+.hh-fold img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hh-fold i:only-child{grid-column:1/-1;width:62%;justify-self:center}
+.hh-fold i:nth-child(3):last-child{grid-column:1/-1;width:48%;justify-self:center}
+.hh-sheet{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;justify-content:center}
+.hh-sheet[hidden]{display:none}
+.hh-sheet-scrim{position:absolute;inset:0;background:rgba(3,5,12,.6);animation:hhFade .18s ease}
+.hh-sheet-panel{position:relative;width:100%;max-width:520px;max-height:85vh;overflow:auto;background:var(--surface-2);border:1px solid var(--border);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 18px calc(26px + env(safe-area-inset-bottom));animation:hhUp .22s ease}
+.hh-sheet-grab{display:block;width:38px;height:4px;border-radius:4px;background:var(--border);margin:0 auto 14px}
+.hh-sheet-panel h3{margin:0 0 18px;font-size:17px;font-weight:600}
+.hh-sheet-grid{margin-bottom:6px}
+@keyframes hhFade{from{opacity:0}}
+@keyframes hhUp{from{transform:translateY(40px);opacity:0}}
+@media (min-width:760px){.hh-sheet{align-items:center}.hh-sheet-panel{border-bottom:1px solid var(--border);border-radius:24px}}
+@media (prefers-reduced-motion:reduce){.hh-sheet-scrim,.hh-sheet-panel{animation:none}}
+.hh-soon{display:block;margin-top:2px;font-size:10.5px;color:var(--text-dim);letter-spacing:.02em}
+.hh-tile--plus{background:transparent!important;border:2px dashed var(--c);color:var(--c)}
+.hh-sheet-grid .ah-note,.hh-sheet-grid .hh-note{grid-column:1/-1;margin:0 0 6px;font-size:13.5px;line-height:1.5;color:var(--text-dim);text-align:left}
+.hh-sheet-grid .dev-form{grid-column:1/-1;display:grid;gap:12px;width:100%;text-align:left}
+.dev-form label{display:grid;gap:5px;font-size:13px;color:var(--text-dim)}
+.dev-form input:not([type=checkbox]),.dev-form textarea{font:inherit;font-size:16px;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 12px;width:100%;box-sizing:border-box}
+.dev-form fieldset{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0;display:grid;gap:8px}
+.dev-form legend{font-size:13px;color:var(--text-dim);padding:0 4px}
+.dev-form .dev-check{display:flex;align-items:center;gap:10px;font-size:14px;color:inherit}
+.dev-send{font:inherit;font-weight:600;padding:13px;border-radius:14px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+.dev-send:disabled{opacity:.6}
+.dev-msg{margin:0;min-height:1.2em;font-size:13px;color:#f59f00}
+.dev-fine{margin:0;font-size:12px;color:var(--text-dim)}
