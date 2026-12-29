@@ -1,0 +1,43 @@
+/* XERA Merge theme: EVOS green + gold on top of the original 2048 layout (MIT, see LICENSE-2048.txt). */
+html, body { background: #0b2a1f; color: #e8f5ee; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100vh; }
+.container { padding-top: 6px; }
+h1.title { color: #ffb020; font-weight: 800; letter-spacing: .02em; font-size: 48px; }
+h1.title small { display: block; font-size: 11px; letter-spacing: .18em; color: #7fb99b; font-weight: 700; margin-top: -6px; }
+.score-container, .best-container { background: #13402f; color: #e8f5ee; border: 1px solid rgba(255,255,255,.08); }
+.score-container:after, .best-container:after { color: #ffd277; }
+.score-container .score-addition { color: #ffb020; }
+.game-intro, .game-explanation, p { color: #b9d9c8; }
+.game-explanation .important { color: #ffd277; }
+strong { color: #ffe3a6; }
+hr { border-bottom: 1px solid rgba(255,255,255,.12); }
+a { color: #ffb020; }
+.restart-button, .game-message .retry-button, .game-message .keep-playing-button {
+  background: linear-gradient(#ffb020, #f59300); color: #1a1100; font-weight: 800; border-radius: 6px; }
+.game-container { background: #0f3a2a; border: 1px solid rgba(255,255,255,.08); touch-action: none; }
+.grid-cell { background: rgba(255,255,255,.06); }
+.game-container .game-message { background: rgba(8,28,20,.78); }
+.game-container .game-message p { color: #ffe3a6; }
+.game-container .game-message.game-won { background: rgba(255,176,32,.5); color: #1a1100; }
+.game-container .game-message.game-won p { color: #1a1100; }
+
+.tile .tile-inner { color: #06210f; font-weight: 800; }
+.tile.tile-2 .tile-inner   { background: #d7f3e3; color: #0b3a26; }
+.tile.tile-4 .tile-inner   { background: #b4e8cb; color: #0b3a26; }
+.tile.tile-8 .tile-inner   { background: #7edba4; color: #06210f; }
+.tile.tile-16 .tile-inner  { background: #46c47f; color: #06210f; }
+.tile.tile-32 .tile-inner  { background: #22a866; color: #fff; }
+.tile.tile-64 .tile-inner  { background: #0f8a52; color: #fff; }
+.tile.tile-128 .tile-inner { background: #f6d55c; color: #3a2a00; box-shadow: 0 0 30px 8px rgba(246,213,92,.28), inset 0 0 0 1px rgba(255,255,255,.2); }
+.tile.tile-256 .tile-inner { background: #f3c13a; color: #3a2a00; box-shadow: 0 0 30px 8px rgba(243,193,58,.32), inset 0 0 0 1px rgba(255,255,255,.2); }
+.tile.tile-512 .tile-inner { background: #eea91f; color: #2b1d00; box-shadow: 0 0 30px 9px rgba(238,169,31,.38), inset 0 0 0 1px rgba(255,255,255,.2); }
+.tile.tile-1024 .tile-inner { background: #e8920f; color: #fff; box-shadow: 0 0 30px 10px rgba(232,146,15,.45), inset 0 0 0 1px rgba(255,255,255,.25); }
+.tile.tile-2048 .tile-inner { background: radial-gradient(circle at 30% 25%, #ffe08a, #ffb020 60%, #f59300); color: #1a1100; letter-spacing: .04em;
+  box-shadow: 0 0 36px 12px rgba(255,176,32,.6), inset 0 0 0 2px rgba(255,255,255,.55); }
+.tile.tile-super .tile-inner { background: #06150f; color: #ffb020; box-shadow: 0 0 30px 10px rgba(255,176,32,.45), inset 0 0 0 2px #ffb020; }
+
+/* header extras */
+.hub-link { display: inline-block; margin: 4px 0 2px; font-size: 13px; font-weight: 700; text-decoration: none; color: #7fb99b; }
+.brand-row { display: flex; align-items: center; gap: 10px; }
+.brand-row img { width: 40px; height: 40px; }
+.credit { font-size: 12px; opacity: .65; }
