@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>XERA Dodge · EVOS Hub</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b2a1f">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="icon" href="/games/xera-dodge/xera-coin.png">
+  <link rel="stylesheet" href="/games/xera-dodge/dodge.css">
+  <script src="/product-gate.js" data-product="games" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <a class="hub-link" href="/hub/">&larr; EVOS Hub</a>
+    <div class="stage" id="stage">
+      <canvas id="c" width="360" height="560"></canvas>
+      <div class="ov" id="menu">
+        <h1>XERA<small>DODGE</small></h1>
+        <p>Dodge the bouncing balls. Grab gold coins for bonus points.</p>
+        <button class="btn" id="play">Play</button>
+        <p class="hint">Drag your finger to move &middot; or use arrow keys / WASD</p>
+      </div>
+      <div class="ov hidden" id="over">
+        <h2>You got hit!</h2>
+        <p>Score <b id="fs">0</b> &middot; Coins <b id="fc">0</b></p>
+        <p id="fb" class="best"></p>
+        <button class="btn" id="again">Play again</button>
+      </div>
+    </div>
+    <p class="credit">An EVOXERA Technology game.</p>
+  </main>
+  <script src="/games/xera-dodge/dodge.js"></script>
+</body>
+</html>
