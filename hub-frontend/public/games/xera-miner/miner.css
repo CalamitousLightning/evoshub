@@ -1,0 +1,43 @@
+/* XERA Miner: EVOS green and gold. No external fonts or images. */
+*{box-sizing:border-box}
+html,body{margin:0;background:#0b2a1f;color:#e8f5ee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:460px;margin:0 auto;padding:10px 16px 28px}
+.hub-link{display:inline-block;font-size:13px;font-weight:700;text-decoration:none;color:#7fb99b;margin:4px 0}
+.title{margin:2px 0 0;color:#ffb020;font-size:44px;font-weight:800;letter-spacing:.02em;line-height:1}
+.title small{display:block;font-size:11px;letter-spacing:.2em;color:#7fb99b;margin-top:2px}
+.intro{color:#b9d9c8;font-size:14px;line-height:1.5;margin:10px 0 12px}
+.levels{display:flex;gap:6px;margin-bottom:10px}
+.chip{flex:1;padding:8px 4px;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;color:#b9d9c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.chip.on{background:#ffb020;color:#1a1100;border-color:#ffb020}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.stat{display:flex;flex-direction:column;align-items:center;min-width:78px;background:#13402f;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:6px 8px}
+.stat-val{font-size:22px;font-weight:800;color:#e8f5ee;font-variant-numeric:tabular-nums}
+.stat-lbl{font-size:9.5px;letter-spacing:.12em;color:#ffd277;font-weight:700}
+.newbtn{background:linear-gradient(#ffb020,#f59300);color:#1a1100;font-weight:800;font-size:14px;border:0;border-radius:10px;padding:11px 16px;cursor:pointer}
+.board-wrap{position:relative;display:flex;justify-content:center}
+.board{display:grid;gap:2px;padding:6px;background:#0f3a2a;border:1px solid rgba(255,255,255,.1);border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cell{width:var(--cs);height:var(--cs);padding:0;border:0;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cs)*.58);line-height:1;cursor:pointer;color:#fff;
+  background:linear-gradient(160deg,#2f7a58,#1c5a40);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.25)}
+.cell:active:not(.open){filter:brightness(1.2)}
+.cell.open{background:#0a2219;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);cursor:default}
+.cell.flag{background:linear-gradient(160deg,#3a6f55,#235a41)}
+.cell.boom{background:#7a1f1f}
+.cell.wrong{background:#3a1f1f}
+.cell svg{width:68%;height:68%;pointer-events:none}
+.n1{color:#7ee0a4}.n2{color:#ffd277}.n3{color:#ff9f6b}.n4{color:#6bb6ff}.n5{color:#ff7a7a}.n6{color:#5ee0d6}.n7{color:#e0e0e0}.n8{color:#b89cff}
+.cell:focus-visible{outline:2px solid #ffb020;outline-offset:1px}
+.result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,28,20,.74);border-radius:12px;padding:14px}
+.result[hidden]{display:none}
+.result-card{background:#161e29;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);width:min(280px,100%)}
+.result-icon{width:44px;height:44px;margin:0 auto 6px}.result-icon svg{width:100%;height:100%}
+.result-card b{font-size:18px;color:#ffe3a6;display:block}
+.result-card p{font-size:13.5px;color:#b9d9c8;margin:8px 0 14px;line-height:1.45}
+.modes{display:flex;gap:8px;margin:12px 0 4px}
+.mode{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;color:#b9d9c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.mode.on{background:#ffb020;color:#1a1100;border-color:#ffb020}
+.mi svg{width:20px;height:20px;display:block}
+.hint{font-size:12px;color:#8fb7a2;line-height:1.5;margin:8px 0}
+.best{font-size:13px;color:#ffd277;font-weight:700;min-height:18px;margin:6px 0}
+hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:14px 0}
+.credit{font-size:12px;opacity:.65;line-height:1.5}
+a{color:#ffb020}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>XERA MINER · EVOS Hub</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b2a1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="stylesheet" href="/games/xera-miner/miner.css">
+  <link rel="icon" href="/games/xera-miner/xera-coin.png">
+  <link rel="apple-touch-icon" href="/games/xera-miner/xera-coin.png">
+  <script src="/product-gate.js" data-product="games" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <a class="hub-link" href="/hub/">&larr; EVOS Hub</a>
+    <h1 class="title">XERA<small>MINER</small></h1>
+    <p class="intro">Clear the vault without touching a trap. Numbers tell you how many traps are next to a tile.</p>
+
+    <div class="levels" role="group" aria-label="Difficulty">
+      <button type="button" class="chip" data-level="easy">Easy</button>
+      <button type="button" class="chip" data-level="medium">Medium</button>
+      <button type="button" class="chip" data-level="hard">Hard</button>
+    </div>
+
+    <div class="hud">
+      <div class="stat"><span class="stat-val" id="mines-left">0</span><span class="stat-lbl">TRAPS LEFT</span></div>
+      <button type="button" class="newbtn" id="new-game" aria-label="New game">New game</button>
+      <div class="stat"><span class="stat-val" id="timer">0:00</span><span class="stat-lbl">TIME</span></div>
+    </div>
+
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Mine field"></div>
+      <div id="result" class="result" hidden role="alertdialog" aria-live="assertive">
+        <div class="result-card">
+          <div id="result-icon" class="result-icon"></div>
+          <b id="result-title"></b>
+          <p id="result-text"></p>
+          <button type="button" class="newbtn" id="result-again">Play again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modes" role="group" aria-label="Tap mode">
+      <button type="button" class="mode on" id="mode-dig" aria-pressed="true"><span class="mi" id="ic-pick"></span>Dig</button>
+      <button type="button" class="mode" id="mode-flag" aria-pressed="false"><span class="mi" id="ic-flag"></span>Flag</button>
+    </div>
+    <p class="hint">Tip: you can also press and hold a tile to flag it. Tap a number to open its neighbours once its flags match.</p>
+    <p class="best" id="best"></p>
+    <hr>
+    <p class="credit">An EVOXERA Technology game. Inspired by the open-source <a href="https://github.com/muan/emoji-minesweeper" target="_blank" rel="noopener">Emoji Minesweeper</a> by Mu-An Chiou (MIT License, see LICENSE-emoji-minesweeper.txt).</p>
+  </main>
+  <script src="/games/xera-miner/miner.js"></script>
+</body>
+</html>
