@@ -4,7 +4,7 @@
  * ecosystem page except admin pages. Included with
  *   <script src="/free-data-tab.js" data-product="xera" defer></script>
  * Pressing the cross hides it for that PRODUCT only (xera, hub, evosdata, evosgpt, games, website ...) for the rest of
- * that gift day, remembered on this device. Other products still show it until they are cancelled there too.
+ * that gift day, remembered on this device. Never shown on admin pages or on public agent stores (/store/...). Other products still show it until they are cancelled there too.
  * FAIL QUIET: if the status request fails, nothing is shown. Reveals nothing but the announcement.
  */
 (function () {
@@ -14,6 +14,8 @@
   var me = document.currentScript;
   var PRODUCT = (me && me.getAttribute('data-product')) || 'hub';
   if (/\/admin/i.test(location.pathname)) return;
+  // Agent stores (/store/{agentId}) never show the tab, for now.
+  if (/\/store\//i.test(location.pathname)) return;
 
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var onHub = local || /(^|\.)evoshub\.xyz$/.test(location.hostname);

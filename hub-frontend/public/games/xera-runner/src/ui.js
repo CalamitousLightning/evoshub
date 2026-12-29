@@ -38,7 +38,7 @@ Game.UI = {
     ctx.textAlign = 'right';
     ctx.font = '14px Segoe UI, Arial, sans-serif';
     ctx.fillStyle = '#5c574f';
-    ctx.fillText(T('hud_record') + rounds.high, coinX - 32, 14);
+    ctx.fillText(T('hud_record') + rounds.high, coinX, 40);
 
     // Баннер смены раунда
     if (rounds.roundFlashTimer > 0) {
