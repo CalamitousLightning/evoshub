@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0b2a1f" />
+    <title>XERA Runner · EVOS Hub</title>
+    <link rel="icon" href="/games/xera-runner/xera-coin.png" />
+    <link rel="stylesheet" href="/games/xera-runner/style.css" />
+    <script src="/product-gate.js" data-product="games" defer></script>
+  </head>
+  <body>
+    <a class="hub-back" href="/hub/">&larr; EVOS Hub</a>
+    <p class="rotate-tip">Tip: turn your phone sideways for a bigger view</p>
+    <div id="stage">
+      <canvas id="game"></canvas>
+
+      <div id="menu" class="overlay">
+        <h1 data-i18n="title">XERA Runner</h1>
+        <p data-i18n="menu_subtitle">Run through Accra! Jump and duck to survive.</p>
+        <button id="btn-start" class="btn" data-i18n="btn_start">Play</button>
+        <p class="hint" data-i18n="hint_menu">Space / ↑ — jump · ↓ — duck · P — pause</p>
+        <p class="hint">Touch: tap to jump · swipe down to duck</p>
+      </div>
+
+      <div id="charselect" class="overlay hidden">
+        <h2 data-i18n="charselect_title">Choose your runner</h2>
+        <div id="char-list" class="char-list"></div>
+        <button id="btn-play" class="btn" data-i18n="btn_play">Go!</button>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <h2 data-i18n="pause_title">Pause</h2>
+        <button id="btn-resume" class="btn" data-i18n="btn_resume">Continue</button>
+        <p class="hint" data-i18n="hint_pause">P / Esc — continue</p>
+      </div>
+
+      <div id="gameover" class="overlay hidden">
+        <h2 data-i18n="gameover_title">Run Over</h2>
+        <div class="go-stats">
+          <span><span data-i18n="label_score">Score:</span> <strong id="final-score">0</strong></span>
+          <span class="coin-stat"><span data-i18n="label_coins">Coins:</span> <strong id="final-coins">0</strong></span>
+          <span><span data-i18n="label_round">Round:</span> <strong id="final-round">1</strong></span>
+        </div>
+        <div class="leaderboard">
+          <div class="lb-title" data-i18n="leaderboard">Leaderboard</div>
+          <ul id="leaderboard-list" class="lb-list"></ul>
+        </div>
+        <button id="btn-retry" class="btn" data-i18n="btn_retry">Play Again</button>
+      </div>
+    </div>
+    <p class="credit">An EVOXERA Technology game. Based on the open-source 404 runner by Lazy Ants (MIT License, see LICENSE-lazy-ants-404.txt).</p>
+
+    <script src="/games/xera-runner/src/config.js"></script>
+    <script src="/games/xera-runner/src/i18n.js"></script>
+    <script src="/games/xera-runner/src/characters.js"></script>
+    <script src="/games/xera-runner/src/player.js"></script>
+    <script src="/games/xera-runner/src/input.js"></script>
+    <script src="/games/xera-runner/src/background.js"></script>
+    <script src="/games/xera-runner/src/obstacles.js"></script>
+    <script src="/games/xera-runner/src/coins.js"></script>
+    <script src="/games/xera-runner/src/sound.js"></script>
+    <script src="/games/xera-runner/src/rounds.js"></script>
+    <script src="/games/xera-runner/src/ui.js"></script>
+    <script src="/games/xera-runner/src/main.js"></script>
+  </body>
+</html>
