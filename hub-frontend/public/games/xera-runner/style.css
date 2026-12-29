@@ -18,8 +18,8 @@ body {
 /* Сцена держит логическое соотношение 900x360 и масштабируется под экран */
 #stage {
   position: relative;
-  width: min(96vw, 900px);
-  aspect-ratio: 900 / 360;
+  width: min(96vw, 400px, calc((100vh - 120px) * 0.625));
+  aspect-ratio: 400 / 640;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
@@ -240,21 +240,12 @@ body {
 /* EVOS Hub additions */
 html, body { flex-direction: column; gap: 10px; }
 .hub-back { color: #7fb99b; font: 700 13px system-ui, sans-serif; text-decoration: none; align-self: flex-start; margin-left: max(2vw, calc(50vw - 450px)); }
-.credit { color: rgba(232,245,238,.55); font: 12px/1.5 system-ui, sans-serif; max-width: min(96vw, 900px); text-align: center; }
+.credit { color: rgba(232,245,238,.55); font: 12px/1.5 system-ui, sans-serif; max-width: min(96vw, 400px); text-align: center; }
 
-/* Small portrait phones: the 900x360 world is short, so make overlays compact */
-@media (max-width: 640px) {
-  .overlay { gap: 5px; padding: 8px 10px; }
-  .overlay h1 { font-size: 26px; }
-  .overlay h2 { font-size: 20px; }
-  .btn { padding: 8px 22px; margin-top: 2px; }
-  .char-list { flex-wrap: nowrap; gap: 6px; }
-  .char-card { padding: 5px 6px; gap: 3px; border-width: 2px; }
-  .char-card canvas { width: 54px; height: auto; }
-  .char-name { font-size: 12px; }
-  .go-stats { gap: 10px; font-size: 12px; }
-  .leaderboard { display: none; }
-  .hint { font-size: 10px; }
+/* Portrait world 400x640: slightly tighter overlays for small phones */
+@media (max-width: 420px) {
+  .overlay { gap: 8px; padding: 12px; }
+  .char-list { gap: 8px; }
+  .char-card canvas { width: 70px; height: auto; }
+  .go-stats { gap: 12px; font-size: 14px; }
 }
-.rotate-tip { display: none; color: #ffd277; font: 600 12px system-ui, sans-serif; }
-@media (max-width: 640px) and (orientation: portrait) { .rotate-tip { display: block; } }
