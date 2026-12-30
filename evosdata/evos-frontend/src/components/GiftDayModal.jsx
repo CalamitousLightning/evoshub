@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { userApi } from "../lib/userApi";
+import { COMMUNITY_URL } from "../lib/community";
 
 // Free gift day: enter the code from the channel, see the gift, and if it is data pick the number to receive it.
 // The server decides everything (account, 2 purchases today, one win per day, random gift); this only shows it.
 const NETS = { MTN: "MTN", AIRTELTIGO: "AirtelTigo", TELECEL: "Telecel" };
 const clean = (v) => v.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 7);
 
-export default function GiftDayModal({ user, info, onClose, onChanged }) {
+export default function GiftDayModal({ user, info, onClose, onChanged, guest = false, onLogin }) {
+  const [view, setView] = useState("main");     // "main" | "steps"
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -48,7 +50,26 @@ export default function GiftDayModal({ user, info, onClose, onChanged }) {
       <div style={s.box} role="dialog" aria-label="Free gift code" onClick={(e) => e.stopPropagation()}>
         <div style={s.head}><b>Free gift code</b><button style={s.x} onClick={onClose} aria-label="Close">✕</button></div>
 
-        {done ? (
+        {view === "steps" ? (
+          <div>
+            <button style={s.back} onClick={() => setView("main")}>‹ Back</button>
+            <div style={s.stepsTitle}>How to get free data</div>
+            <div style={s.sub}>Follow these steps on a Free Data Day:</div>
+            {[
+              ["Log in or create an account", ""],
+              [`Buy data ${info?.needed || 2} times today`, "Paid orders needed to qualify"],
+              ["Join the official community", "The gift code is posted there"],
+              ["Copy the code and paste it", "Paste it in the Free Data window"],
+            ].map(([t, d], i) => (
+              <div key={i} style={s.step}>
+                <span style={s.stepN}>{i + 1}</span>
+                <div style={{ textAlign: "left" }}><div style={{ fontSize: 14 }}>{t}</div>{d && <div style={s.stepD}>{d}</div>}</div>
+              </div>
+            ))}
+            <button style={s.btn} onClick={() => window.open(COMMUNITY_URL, "_blank", "noopener")}>Join community</button>
+            <button style={s.btn2} onClick={() => setView("main")}>Got it</button>
+          </div>
+        ) : done ? (
           <div style={s.ok}>
             <div style={s.big}>✅ {done.gb}GB is on its way</div>
             <div style={s.sub}>To {done.phone} ({NETS[done.network] || done.network}).</div>
@@ -82,6 +103,7 @@ export default function GiftDayModal({ user, info, onClose, onChanged }) {
           </div>
         ) : (
           <div>
+            {!win && <button style={s.how} onClick={() => setView("steps")}>ⓘ How to get free data</button>}
             {info?.won_today ? (
               <div style={s.sub}>You already won a gift today. See you on the next gift day.</div>
             ) : info?.gifts_finished ? (
@@ -89,11 +111,21 @@ export default function GiftDayModal({ user, info, onClose, onChanged }) {
             ) : (
               <>
                 <div style={s.sub}>Buy data {info?.needed || 2} times today to qualify, then enter the code from our channel.</div>
-                <div style={s.prog}>Your purchases today: <b>{info?.purchases || 0} of {info?.needed || 2}</b>{need > 0 ? ` · ${need} more to go` : " ✓"}</div>
-                <input style={{ ...s.input, letterSpacing: 4, textAlign: "center", fontSize: 18 }} placeholder="CODE" value={code}
-                  onChange={(e) => setCode(clean(e.target.value))} autoCapitalize="characters" autoComplete="off" />
-                {err && <div style={s.err}>{err}</div>}
-                <button style={s.btn} disabled={busy || code.length !== 7} onClick={submit}>{busy ? "Checking…" : "Claim my gift"}</button>
+                {!guest && <div style={s.prog}>Your purchases today: <b>{info?.purchases || 0} of {info?.needed || 2}</b>{need > 0 ? ` · ${need} more to go` : " ✓"}</div>}
+                {guest ? (
+                  <>
+                    <div style={s.sub}>Log in or create an account first. Your purchases are counted once you are signed in.</div>
+                    <button style={s.btn} onClick={onLogin}>Log in / Create account</button>
+                    <button style={s.btn2} onClick={() => window.open(COMMUNITY_URL, "_blank", "noopener")}>Join community</button>
+                  </>
+                ) : (
+                  <>
+                    <input style={{ ...s.input, letterSpacing: 4, textAlign: "center", fontSize: 18 }} placeholder="CODE" value={code}
+                      onChange={(e) => setCode(clean(e.target.value))} autoCapitalize="characters" autoComplete="off" />
+                    {err && <div style={s.err}>{err}</div>}
+                    <button style={s.btn} disabled={busy || code.length !== 7} onClick={submit}>{busy ? "Checking…" : "Claim my gift"}</button>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -113,6 +145,13 @@ const s = {
   input: { width: "100%", boxSizing: "border-box", padding: 12, borderRadius: 10, border: "1px solid #2a3b60", background: "#0b1220", color: "#fff", fontSize: 16, margin: "6px 0" },
   btn: { width: "100%", marginTop: 10, padding: 12, borderRadius: 10, border: 0, background: "#22c55e", color: "#04210f", fontWeight: 800, fontSize: 15, cursor: "pointer" },
   ok: { textAlign: "center" },
+  how: { background: "none", border: 0, color: "#4ade80", fontSize: 13, fontWeight: 700, textDecoration: "underline", cursor: "pointer", padding: 0, marginBottom: 6 },
+  back: { background: "none", border: 0, color: "#9fb0c6", fontSize: 12, cursor: "pointer", padding: 0, marginBottom: 6 },
+  stepsTitle: { fontSize: 18, fontWeight: 800, margin: "2px 0 4px" },
+  step: { display: "flex", gap: 11, alignItems: "flex-start", margin: "11px 0" },
+  stepN: { flex: "none", width: 26, height: 26, borderRadius: "50%", background: "#22c55e", color: "#04210f", fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 },
+  stepD: { fontSize: 12, color: "#9fb0c6", marginTop: 1 },
+  btn2: { width: "100%", marginTop: 8, padding: 12, borderRadius: 10, border: 0, background: "rgba(255,255,255,.08)", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer" },
   big: { fontSize: 18, fontWeight: 800, color: "#6ee7a0", margin: "4px 0 8px" },
   err: { color: "#ff8a8a", fontSize: 13, margin: "6px 0" },
   row: { display: "flex", gap: 8, justifyContent: "center", margin: "8px 0" },
