@@ -47,6 +47,7 @@ from services.evosdata import datamart_stock
 from services.evosdata import xera_discount
 from services.evosdata import pricing as pay_pricing
 from services.evosdata.wallet_ops import adjust_agent_wallet as _adjust_agent_wallet, InsufficientWallet
+from services.evosdata import agent_tokens as _agent_tokens
 from utils.product_switches import require_on as _require_on
 
 # New purchases are refused while admins have EVOS Data switched off (with enforcement on).
@@ -265,10 +266,8 @@ def require_admin(request: Request):
 # AGENT TOKEN AUTH
 # =========================
 def make_agent_token(agent_id: int) -> str:
-    msg = str(agent_id).encode()
-    sig = hmac.new(ADMIN_SECRET.encode(), msg, hashlib.sha256).hexdigest()
-    payload = base64.urlsafe_b64encode(msg).decode()
-    return f"{payload}.{sig}"
+    """Expiring, separately-keyed agent token (see agent_tokens.py)."""
+    return _agent_tokens.make_agent_token(ADMIN_SECRET, agent_id)
 
 # =========================
 # HUB SESSION (central login)
@@ -300,16 +299,13 @@ def _is_approved_agent(user_id: int) -> bool:
 
 def verify_agent_token(token: str, agent_id: int) -> bool:
     try:
-        payload, sig = token.rsplit(".", 1)
-        msg = base64.urlsafe_b64decode(payload.encode())
-        expected_id = int(msg.decode())
-        if expected_id != agent_id:
-            return False
-        expected_sig = hmac.new(ADMIN_SECRET.encode(), msg, hashlib.sha256).hexdigest()
-        return hmac.compare_digest(sig, expected_sig)
+        res = _agent_tokens.verify_agent_token(ADMIN_SECRET, token, int(agent_id), _is_approved_agent)
     except Exception:
-        uid = _hub_session_uid(token)
-        return uid is not None and uid == int(agent_id) and _is_approved_agent(uid)
+        res = False
+    if res is not None:                      # one of our own tokens: the answer is final
+        return res
+    uid = _hub_session_uid(token)            # not ours: maybe a Hub session token
+    return uid is not None and uid == int(agent_id) and _is_approved_agent(uid)
 
 def require_agent(request: Request, agent_id: int) -> int:
     token = request.headers.get("X-Agent-Token", "")
