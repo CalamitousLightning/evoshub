@@ -47,6 +47,13 @@ function chime() {
   } catch { /* sound is optional */ }
 }
 
+// The FREE DATA tab (public/free-data-tab.js) sends people here as /evosdata?freedata=1, or fires "evos:free-data" when they
+// are already inside EVOS Data. Remember the wish for this tab so it survives the sign-in and the first redirect.
+const FD_KEY = "evosFreeDataIntent";
+try { if (/[?&]freedata=1\b/.test(window.location.search)) sessionStorage.setItem(FD_KEY, "1"); } catch { /* ignore */ }
+const fdWanted = () => { try { return sessionStorage.getItem(FD_KEY) === "1"; } catch { return false; } };
+const fdClear = () => { try { sessionStorage.removeItem(FD_KEY); } catch { /* ignore */ } };
+
 export default function NotificationCenter({ user, page, setPage, inst }) {
   const [open, setOpen] = useState(false);
   const [orders, setOrders] = useState([]);
@@ -123,7 +130,9 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
   const loadGift = useCallback(async () => {
     if (!user?.id || !user?.user_token) { setGift(null); return; }
     const r = await userApi(user, `/gift-day/status?user_id=${user.id}`);
-    setGift(r.ok && (r.data.active || r.data.pending_data) ? r.data : null);
+    const g = r.ok && (r.data.active || r.data.pending_data) ? r.data : null;
+    setGift(g);
+    if (!g && fdWanted()) fdClear();   // signed in, but no gift day to open
   }, [user?.id, user?.user_token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     loadGift();
@@ -137,6 +146,21 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
     window.addEventListener("evos:community", fn);
     return () => window.removeEventListener("evos:community", fn);
   }, []);
+
+  // FREE DATA tab: open the code window. Signed out -> go to login first (the wish is remembered).
+  const [fdTick, setFdTick] = useState(0);
+  useEffect(() => {
+    const fn = () => {
+      try { sessionStorage.setItem(FD_KEY, "1"); } catch { /* ignore */ }
+      if (!user?.id || !user?.user_token) setPage("login");
+      setFdTick((n) => n + 1);
+    };
+    window.addEventListener("evos:free-data", fn);
+    return () => window.removeEventListener("evos:free-data", fn);
+  }, [user?.id, user?.user_token, setPage]);
+  useEffect(() => {
+    if (gift && fdWanted()) { fdClear(); setGiftOpen(true); }
+  }, [gift, fdTick]);
 
   const today = new Date().toISOString().slice(0, 10);
   const items = useMemo(() => {
