@@ -39,6 +39,7 @@ const SECTIONS = [
   { id: "agents", label: "Agents", icon: "◎" },
   { id: "providers", label: "Providers", icon: "◇" },
   { id: "wallet", label: "DataMart Wallet", icon: "◐" },
+  { id: "stock", label: "Stock Switches", icon: "⏻" },
   { id: "incidents", label: "Incidents", icon: "△" },
   { id: "ecosystem", label: "Ecosystem Sales", icon: "◈" },
   { id: "audit", label: "Reprocessing / Audit", icon: "✓" },
@@ -110,6 +111,8 @@ export default function DashXera() {
   const [audit, setAudit] = useState(null);
   const [wallet, setWallet] = useState(null);
   const [walletBusy, setWalletBusy] = useState(false);
+  const [stockSw, setStockSw] = useState(null);
+  const [stockBusy, setStockBusy] = useState("");
 
   const [ordersPage, setOrdersPage] = useState(1);
   const [undispatchedPage, setUndispatchedPage] = useState(1);
@@ -171,6 +174,9 @@ export default function DashXera() {
         }
         if (section === "wallet") {
           tasks.push(call("/admin/dashxera/datamart-wallet").then(setWallet));
+        }
+        if (section === "stock") {
+          tasks.push(call("/admin/dashxera/stock-switches").then(setStockSw));
         }
         if (section === "ecosystem") {
           tasks.push(call(`/admin/dashxera/ecosystem?days=${days}`).then(setEcosystem));
@@ -283,6 +289,39 @@ export default function DashXera() {
       setLoginError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setLoginBusy(false);
+    }
+  };
+
+  const toggleStock = async (network, bundle, out) => {
+    const label = bundle ? `${network} ${String(bundle).toUpperCase()}` : `ALL ${network}`;
+    if (out && !bundle && !window.confirm(`Switch ${label} OFF? Customers won't be able to buy any ${network} bundle until you switch it back on.`)) return;
+    const key = `${network}|${bundle}`;
+    setStockBusy(key);
+    try {
+      const data = await call("/admin/dashxera/stock-switches", {
+        method: "POST",
+        body: JSON.stringify({ network, bundle, out }),
+      });
+      setStockSw(data);
+      flash(`${label} is now ${out ? "OFF (out of stock)" : "ON"}`);
+    } catch (err) {
+      flash(err.message || "Could not change the switch", "warn");
+    } finally {
+      setStockBusy("");
+    }
+  };
+
+  const clearStock = async () => {
+    if (!window.confirm("Turn every owner switch back ON?")) return;
+    setStockBusy("clear");
+    try {
+      const data = await call("/admin/dashxera/stock-switches/clear", { method: "POST" });
+      setStockSw(data);
+      flash("All owner switches are back ON");
+    } catch (err) {
+      flash(err.message || "Could not clear the switches", "warn");
+    } finally {
+      setStockBusy("");
     }
   };
 
@@ -990,6 +1029,62 @@ export default function DashXera() {
                 attribution. {providers.unattributed_note}
               </div>
             )}
+          </>
+        )}
+
+        {/* ====================================================== STOCK SWITCHES */}
+        {section === "stock" && (
+          <>
+            <Panel title="Stock switches"
+                   note={`${stockSw?.off_count ?? 0} switched off by you`}>
+              <div style={styles.caveat}>
+                Turn a whole network or a single bundle OFF to mark it out of stock everywhere (website, store, bot).
+                This works together with the automatic DataMart wallet check: a bundle is sold only when both allow it.
+              </div>
+              {stockSw?.off_count > 0 && (
+                <div style={{ marginTop: 12 }}>
+                  <button style={styles.primaryBtnSmall} onClick={clearStock} disabled={stockBusy === "clear"}>
+                    Turn everything back on
+                  </button>
+                </div>
+              )}
+            </Panel>
+
+            {(stockSw?.networks || []).map((n) => (
+              <Panel key={n.network}
+                     title={`${n.network} — ${n.owner_out ? "OFF (you)" : `${n.bundles_total - n.bundles_off} of ${n.bundles_total} on sale`}`}
+                     note={n.owner_out ? "Whole network switched off" : ""}>
+                <div style={{ marginBottom: 12 }}>
+                  <button style={styles.primaryBtnSmall}
+                          onClick={() => toggleStock(n.network, "", !n.owner_out)}
+                          disabled={stockBusy === `${n.network}|`}>
+                    {n.owner_out ? `Switch ${n.network} ON` : `Switch ${n.network} OFF`}
+                  </button>
+                </div>
+                <TableWrap min={460}>
+                  <thead><tr><Th>Bundle</Th><ThNum>Price</ThNum><Th>State</Th><Th></Th></tr></thead>
+                  <tbody>
+                    {n.bundles.map((b) => (
+                      <tr key={b.bundle}>
+                        <Td>{String(b.bundle).toUpperCase()}</Td>
+                        <TdNum>{cedi(b.price)}</TdNum>
+                        <Td style={{ color: b.available ? "#4ade80" : "#f87171" }}>
+                          {b.available ? "Available" : b.reason === "owner_switch" ? "Out: you" : "Out: wallet"}
+                        </Td>
+                        <Td>
+                          <button style={styles.primaryBtnSmall}
+                                  onClick={() => toggleStock(n.network, b.bundle, !b.owner_out)}
+                                  disabled={stockBusy === `${n.network}|${b.bundle}`}>
+                            {b.owner_out ? "Turn on" : "Turn off"}
+                          </button>
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </TableWrap>
+              </Panel>
+            ))}
+            {!stockSw?.networks?.length && <Empty>No bundles found.</Empty>}
           </>
         )}
 
