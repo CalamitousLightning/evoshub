@@ -3,6 +3,7 @@ import { getOrders } from "../api";
 import { userApi } from "../lib/userApi";
 import { COMMUNITY_URL } from "../lib/community";
 import GiftDayModal from "./GiftDayModal";
+import { smartFetch } from "../config";
 import { IS_HUB_MOUNT } from "../lib/basePath";
 
 // ONE floating bell for the whole app. Everything that used to pop up (spin, community, XERA, install,
@@ -60,6 +61,7 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
   const [canSpin, setCanSpin] = useState(false);
   const [gift, setGift] = useState(null);            // /gift-day/status, only filled on a gift day with codes
   const [giftOpen, setGiftOpen] = useState(false);
+  const [guestGift, setGuestGift] = useState(null);   // signed-out visitors: { needed } from /gift-day/public
   const [joined, setJoined] = useState(() => ls.get("evosCommunityJoined") === "1");
   const [read, setRead] = useState(readSet);
   const [gone, setGone] = useState(goneSet);   // notifications this user deleted (remembered on this device)
@@ -147,20 +149,35 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
     return () => window.removeEventListener("evos:community", fn);
   }, []);
 
-  // FREE DATA tab: open the code window. Signed out -> go to login first (the wish is remembered).
+  // FREE DATA tab: open the code window. Signed out -> the same window in guest mode (steps + log in), never a redirect.
   const [fdTick, setFdTick] = useState(0);
   useEffect(() => {
     const fn = () => {
       try { sessionStorage.setItem(FD_KEY, "1"); } catch { /* ignore */ }
-      if (!user?.id || !user?.user_token) setPage("login");
       setFdTick((n) => n + 1);
     };
     window.addEventListener("evos:free-data", fn);
     return () => window.removeEventListener("evos:free-data", fn);
-  }, [user?.id, user?.user_token, setPage]);
+  }, []);
   useEffect(() => {
-    if (gift && fdWanted()) { fdClear(); setGiftOpen(true); }
-  }, [gift, fdTick]);
+    if (!fdWanted()) return;
+    if (user?.id && user?.user_token) {
+      if (gift) { fdClear(); setGiftOpen(true); }
+      return;
+    }
+    // guest: only open on a real gift day; the server says how many purchases it takes
+    let live = true;
+    (async () => {
+      try {
+        const res = await smartFetch("/gift-day/public");
+        const d = res.ok ? await res.json() : null;
+        if (!live) return;
+        fdClear();
+        if (d?.active) { setGuestGift({ needed: Number(d.needed) > 0 ? Number(d.needed) : 2, purchases: 0 }); setGiftOpen(true); }
+      } catch { fdClear(); }
+    })();
+    return () => { live = false; };
+  }, [gift, fdTick, user?.id, user?.user_token]);
 
   const today = new Date().toISOString().slice(0, 10);
   const items = useMemo(() => {
@@ -229,6 +246,9 @@ export default function NotificationCenter({ user, page, setPage, inst }) {
         {gift && <span className="nc-gift" style={(pos ? pos.x > window.innerWidth / 2 : true) ? { right: "calc(100% + 8px)" } : { left: "calc(100% + 8px)" }}>Free data</span>}
       </button>
       {giftOpen && gift && <GiftDayModal user={user} info={gift} onClose={() => setGiftOpen(false)} onChanged={loadGift} />}
+      {giftOpen && !gift && guestGift && !(user?.id && user?.user_token) && (
+        <GiftDayModal user={user} info={guestGift} guest onClose={() => setGiftOpen(false)} onLogin={() => { setGiftOpen(false); try { sessionStorage.setItem(FD_KEY, "1"); } catch { /* ignore */ } setPage("login"); }} />
+      )}
       {open && (
         <>
           <div className="nc-scrim" onClick={() => setOpen(false)} />
