@@ -20,7 +20,10 @@
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var onHub = local || /(^|\.)evoshub\.xyz$/.test(location.hostname);
   var API = local ? 'http://localhost:8000' : 'https://api.evoshub.xyz';
-  var TARGET = onHub ? '/evosdata' : 'https://evoshub.xyz/evosdata';
+  // Already inside EVOS Data (its own site or under /evosdata): open the code window right here.
+  // Anywhere else: go to EVOS Data, which opens the code window on arrival (?freedata=1).
+  var inEvosData = PRODUCT === 'evosdata';
+  var TARGET = (onHub ? '/evosdata' : 'https://evoshub.xyz/evosdata') + '?freedata=1';
   var KEY = 'evos-free-data-closed-' + PRODUCT;
 
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
@@ -42,6 +45,7 @@
     var box = document.createElement('div'); box.id = 'evosFreeData'; box.setAttribute('role', 'status');
     var a = document.createElement('a'); a.href = TARGET; a.setAttribute('aria-label', 'Free data: open EVOS Data');
     a.appendChild(document.createTextNode('\uD83C\uDF81 FREE DATA'));
+    if (inEvosData) a.addEventListener('click', function (e) { e.preventDefault(); window.dispatchEvent(new CustomEvent('evos:free-data')); });
     var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close free data tab'); x.textContent = '\u2715';
     x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); set(date); box.remove(); });
     box.appendChild(a); box.appendChild(x);
