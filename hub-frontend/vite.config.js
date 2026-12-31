@@ -69,6 +69,7 @@ export default defineConfig({
         xeraDisclosure:     'src/pages/xera/disclosure.html',
         hubHome:            'src/pages/hub/index.html',
         hubSettings:        'src/pages/hub/settings.html',
+        hubProfile:         'src/pages/hub/profile.html',
         integrated:         'src/pages/integrated.html',
         policy:             'src/pages/policy.html',
         terms:              'src/pages/terms.html',
