@@ -176,6 +176,19 @@ def security(request: Request, hours: int = 24, level: str = "", area: str = "",
                        "_target_user": int(target) if r.get("product") == "central" and target.isdigit() else None,
                        "_what": "" if r.get("product") == "central" else " ".join(x for x in (str(r.get("product") or ""), target) if x)[:200]})
 
+    # EVOS Data admin actions (Reprocess, stock switches, incident resolves): who pressed what, and how it went.
+    # A failed action is a warning, so it shows up in colour; a successful one is plain activity.
+    try:
+        for r in supabase.table("dashxera_actions").select("id,created_at,action,outcome,detail,actor,reference").gte("created_at", since).order("id", desc=True).limit(600).execute().data or []:
+            outcome = str(r.get("outcome") or "").lower()
+            events.append({"key": f"d{r['id']}", "at": r["created_at"],
+                           "level": "warning" if outcome == "failed" else "info", "area": "admin_activity",
+                           "title": f"EVOS Data: {_words(r.get('action'))}" + (" (failed)" if outcome == "failed" else ""),
+                           "detail": f"{str(r.get('detail') or '')[:160]} {('ref ' + str(r['reference'])) if r.get('reference') else ''}".strip(),
+                           "user_id": None, "_actor_name": str(r.get("actor") or "admin")[:60]})
+    except Exception:  # noqa: BLE001  the table may be missing on a fresh database
+        logger.warning("security: EVOS Data admin actions not readable")
+
     try:
         for r in supabase.table("xera_security_events").select("id,created_at,event_type,user_id").gte("created_at", since).order("created_at", desc=True).limit(600).execute().data or []:
             et = str(r.get("event_type") or "")
@@ -205,7 +218,7 @@ def security(request: Request, hours: int = 24, level: str = "", area: str = "",
         if what is not None:
             e["detail"] = what or (f"Account @{names[tu]}" if tu in names and names[tu] else (f"Account {tu}" if tu else ""))
         uid = e.pop("user_id", None)
-        e["who"] = f"@{names[uid]}" if uid in names and names[uid] else (f"user {uid}" if uid else "")
+        e["who"] = e.pop("_actor_name", None) or (f"@{names[uid]}" if uid in names and names[uid] else (f"user {uid}" if uid else ""))
     return {"hours": hours, "stats": stats, "areas": areas, "events": shown}
 
 
