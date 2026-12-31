@@ -188,3 +188,17 @@ a.ac-tile:hover{border-color:var(--ac-line-2)}
 .gf-root code{background:var(--ac-panel-2);padding:2px 7px;border-radius:6px;letter-spacing:1px}
 .gf-root .banner-error{margin:0;padding:10px 12px;border-radius:12px;border:1px solid var(--ac-red);color:var(--ac-red)}
 .gf-root [hidden]{display:none!important}
+
+/* ---- cards for every situation ---- */
+.ac-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.ac-cards-wide{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+.ac-card{border:1px solid var(--ac-line);border-radius:20px;background:var(--ac-panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:16px 18px;text-align:left;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.ac-card:hover{border-color:var(--ac-accent,#7c8cff)}
+.ac-card-k{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+.ac-card b{font-family:var(--font-display,sans-serif);font-size:1.25rem;line-height:1.2}
+.ac-card small{opacity:.7}
+.ac-pg-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.ac-pg .ac-row{padding:8px 0;border-top:1px solid var(--ac-line);display:flex;flex-direction:column;gap:2px}
+.ac-pg .ac-pg-h + .ac-row{border-top:0}
+.ac-more summary{cursor:pointer;padding:10px 0 2px;opacity:.75;font-size:.85rem}
+.ac-pill.warn{background:rgba(245,158,11,.18);color:#f59e0b}
