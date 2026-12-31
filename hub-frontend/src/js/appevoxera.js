@@ -130,10 +130,12 @@ async function loadActivity() {
   } catch (e) { list.innerHTML = '<p class="ah-empty">Couldn’t load activity right now.</p>' }
 }
 
-// Guests tapping Activity get the standard sign-in prompt instead of an empty list.
-$('barActivity').addEventListener('click', (e) => {
-  if (!signedIn) { e.preventDefault(); requireAuthFor('see your activity', { next: '/appevoxera' }) }
-})
+// Guests tapping Friends or Profile get the standard sign-in prompt (both pages need an account).
+for (const [id, what] of [['barFriends', 'invite friends and claim rewards'], ['barProfile', 'see your profile']]) {
+  $(id).addEventListener('click', (e) => {
+    if (!signedIn) { e.preventDefault(); requireAuthFor(what, { next: '/appevoxera' }) }
+  })
+}
 
 // ---- My activity / Global ledger switch ----
 // "My activity" is private (needs sign-in). "Global ledger" is public: every Pure XERA transfer between users,
