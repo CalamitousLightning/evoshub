@@ -64,6 +64,40 @@ function drawDays(days) {
   });
 }
 
+let budMode = 'fixed';
+function budgetFields() {
+  if (!$('gf-pct')) return {};
+  return { budget_mode: budMode, profit_pct: Number($('gf-pct').value), profit_days: Number($('gf-days-back').value),
+    pool_min: Number($('gf-pmin').value), pool_max: Number($('gf-pmax').value) };
+}
+function setMode(m) {
+  budMode = m;
+  const on = (id, yes) => { const b = $(id); if (b) b.className = yes ? 'dx-btn sm' : 'dx-btn ghost sm'; };
+  on('gf-m-fixed', m === 'fixed'); on('gf-m-auto', m === 'auto');
+  if ($('gf-autobox')) $('gf-autobox').style.display = m === 'auto' ? 'flex' : 'none';
+}
+function drawBudget(d) {
+  if (!$('gf-bud-kpis')) return;
+  const b = d.budget || {};
+  const modeText = { fixed: 'Today the pool is the fixed budget.', auto: 'Today the pool follows profit.', override: 'Today the pool is your manual number.' }[b.mode] || '';
+  $('gf-mode-note').textContent = modeText;
+  const e = $('gf-bud-err'); e.hidden = !b.error; e.textContent = b.error || '';
+  const k = $('gf-bud-kpis'); k.textContent = '';
+  const hasProfit = b.profit !== null && b.profit !== undefined;
+  k.append(
+    kpi(`Profit, last ${(d.config.profit_days || 3)} days`, hasProfit ? `GH\u20b5 ${fmt(b.profit)}` : '—', hasProfit ? '' : 'Shown in auto mode'),
+    kpi(`${fmt(b.pct != null ? b.pct : d.config.profit_pct)} % share`, hasProfit ? `GH\u20b5 ${fmt(b.share)}` : '—', ''),
+    kpi("Today's gift pool", `GH\u20b5 ${fmt(b.pool)}`, b.mode === 'override' ? 'manual' : b.mode === 'auto' ? 'automatic' : 'fixed', '#c8ff3e'),
+    kpi('Free data this buys', `\u2248 ${fmt(b.gb)} GB`, `at GH\u20b5${fmt(d.config.data_gift_cost_cedi)} per GB`));
+  const tb = $('gf-bud-rows'); tb.textContent = '';
+  (b.days || []).forEach((r, i) => {
+    const tr = el('tr');
+    [i === 0 ? 'Today' : i === 1 ? 'Yesterday' : r.day, String(r.orders), `GH\u20b5 ${fmt(r.sales)}`, `GH\u20b5 ${fmt(r.profit)}`].forEach((v) => { tr.append(el('td', '', v)); });
+    tb.append(tr);
+  });
+  $('gf-bud-foot').textContent = b.unpriced ? `${b.unpriced} order(s) had no known cost and count as 0 profit.` : '';
+}
+
 async function load() {
   const d = await call('/overview');
   cfg = d.config; pool = (cfg.pool || []).map((g) => ({ ...g }));
@@ -72,7 +106,7 @@ async function load() {
   k.append(
     kpi('Today', d.today_is_gift_day ? 'Gift day' : 'No gifts today', d.today, d.today_is_gift_day ? '#c8ff3e' : ''),
     kpi('Codes today', `${t.used || 0} of ${t.codes || 0} used`, `${t.open || 0} still open`),
-    kpi('Value given today', `GH\u20b5 ${fmt(d.spent_cedi)} of ${fmt(cfg.budget_cap_cedi)}`, `${fmt(t.given_gb)}GB data counted at GH\u20b5${fmt(cfg.data_gift_cost_cedi)} each`),
+    kpi('Value given today', `GH\u20b5 ${fmt(d.spent_cedi)} of ${fmt((d.budget && d.budget.pool != null) ? d.budget.pool : cfg.budget_cap_cedi)}`, `${fmt(t.given_gb)}GB data counted at GH\u20b5${fmt(cfg.data_gift_cost_cedi)} each`),
     kpi('XERA given today', `${fmt(t.given_xera)} of ${fmt(cfg.xera_cap)}`, 'Spendable, not claimable on-chain'));
   $('gf-today').textContent = `Today is ${d.today}`;
   const wd = $('gf-weekday'); wd.textContent = '';
@@ -81,6 +115,11 @@ async function load() {
   $('gf-cap').value = cfg.budget_cap_cedi; $('gf-datacost').value = cfg.data_gift_cost_cedi; $('gf-xcap').value = cfg.xera_cap;
   if (!$('gf-cdate').value) $('gf-cdate').value = d.today;
   if (!$('gf-day').value) $('gf-day').value = d.today;
+  if ($('gf-pct')) {
+    $('gf-pct').value = cfg.profit_pct; $('gf-days-back').value = cfg.profit_days; $('gf-pmin').value = cfg.pool_min; $('gf-pmax').value = cfg.pool_max;
+    $('gf-ov').value = (cfg.pool_override != null && String(cfg.pool_override_date || '').slice(0, 10) === d.today) ? cfg.pool_override : '';
+    setMode(cfg.budget_mode === 'auto' ? 'auto' : 'fixed'); drawBudget(d);
+  }
   drawPool(); drawDays(d.days || []);
   await loadCodes();
 }
@@ -124,12 +163,41 @@ const MARKUP = `<div class="gf-root">
             <div id="gf-days" style="margin-top:10px"></div>
           </div>
 
+          <div class="dx-card dx-panel" id="gf-budgetcard">
+            <div class="dx-panel-head"><h2 class="dx-panel-title">Gift day budget</h2><span class="dx-note">Owner only</span></div>
+            <p class="dx-note">How much the system may give away on a gift day. Profit = what customers paid minus the agent base price, on paid orders only.</p>
+            <div style="display:flex;gap:8px;margin:10px 0">
+              <button type="button" class="dx-btn sm" id="gf-m-fixed">Fixed amount</button>
+              <button type="button" class="dx-btn sm" id="gf-m-auto">Auto from profit</button>
+            </div>
+            <div id="gf-autobox" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <label class="dx-note">Share of profit (%) <input class="dx-input" id="gf-pct" type="number" min="0" max="100" step="1" style="width:90px"></label>
+              <label class="dx-note">Look back (days) <input class="dx-input" id="gf-days-back" type="number" min="1" max="30" style="width:80px"></label>
+              <label class="dx-note">Minimum pool (GH&#8373;) <input class="dx-input" id="gf-pmin" type="number" min="0" step="1" style="width:100px"></label>
+              <label class="dx-note">Maximum pool (GH&#8373;, 0 = none) <input class="dx-input" id="gf-pmax" type="number" min="0" step="1" style="width:100px"></label>
+            </div>
+            <p class="dx-note" id="gf-mode-note" style="margin-top:8px"></p>
+            <p class="banner-error" id="gf-bud-err" hidden></p>
+            <div class="dx-kpis" id="gf-bud-kpis" style="margin-top:10px"></div>
+            <div class="dx-table-wrap" style="margin-top:10px"><table class="dx-table">
+              <thead><tr><th>Day</th><th>Orders</th><th>Sales</th><th>Profit</th></tr></thead>
+              <tbody id="gf-bud-rows"></tbody>
+            </table></div>
+            <p class="dx-note" id="gf-bud-foot" style="margin-top:6px"></p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+              <label class="dx-note">Manual pool for today (GH&#8373;) <input class="dx-input" id="gf-ov" type="number" min="0" step="1" style="width:110px" placeholder="empty = automatic"></label>
+              <button type="button" class="dx-btn ghost sm" id="gf-ov-set">Use for today</button>
+              <button type="button" class="dx-btn ghost sm" id="gf-ov-clear">Clear</button>
+            </div>
+            <div style="margin-top:12px"><button type="button" class="dx-btn" id="gf-save2">Save budget settings</button></div>
+          </div>
+
           <div class="dx-card dx-panel">
             <div class="dx-panel-head"><h2 class="dx-panel-title">Gifts and chances</h2><span class="dx-note" id="gf-sum"></span></div>
             <div id="gf-pool"></div>
             <button type="button" class="dx-btn ghost sm" id="gf-addgift" style="margin-top:8px">Add a gift</button>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
-              <label class="dx-note">Budget per day (GH&#8373;) <input class="dx-input" id="gf-cap" type="number" min="0" step="1" style="width:110px"></label>
+              <label class="dx-note">Fixed budget per day (GH&#8373;) <input class="dx-input" id="gf-cap" type="number" min="0" step="1" style="width:110px"></label>
               <label class="dx-note">1GB counted as (GH&#8373;) <input class="dx-input" id="gf-datacost" type="number" min="0" step="0.5" style="width:110px"></label>
               <label class="dx-note">XERA per day <input class="dx-input" id="gf-xcap" type="number" min="0" step="10" style="width:110px"></label>
             </div>
@@ -166,9 +234,21 @@ export async function initGifts() {
     $('gf-save').addEventListener('click', guard(async () => {
       await call('/config', { method: 'PUT', body: JSON.stringify({
         enabled: $('gf-enabled').checked, default_weekday: Number($('gf-weekday').value), min_purchases: Number($('gf-min').value),
-        pool, budget_cap_cedi: Number($('gf-cap').value), data_gift_cost_cedi: Number($('gf-datacost').value), xera_cap: Number($('gf-xcap').value) }) });
+        pool, budget_cap_cedi: Number($('gf-cap').value), data_gift_cost_cedi: Number($('gf-datacost').value), xera_cap: Number($('gf-xcap').value), ...budgetFields() }) });
       await load();
     }));
+    if ($('gf-m-fixed')) {
+      $('gf-m-fixed').addEventListener('click', () => setMode('fixed'));
+      $('gf-m-auto').addEventListener('click', () => setMode('auto'));
+      $('gf-save2').addEventListener('click', () => $('gf-save').click());
+      $('gf-ov-set').addEventListener('click', guard(async () => {
+        const v = $('gf-ov').value; if (v === '') throw new Error('Type the amount for today first.');
+        await call('/config', { method: 'PUT', body: JSON.stringify({ pool_override: Number(v) }) }); await load();
+      }));
+      $('gf-ov-clear').addEventListener('click', guard(async () => {
+        await call('/config', { method: 'PUT', body: JSON.stringify({ clear_override: true }) }); await load();
+      }));
+    }
     $('gf-dayadd').addEventListener('click', guard(async () => {
       await call('/days', { method: 'POST', body: JSON.stringify({ date: $('gf-day').value, kind: $('gf-daykind').value }) }); await load();
     }));
