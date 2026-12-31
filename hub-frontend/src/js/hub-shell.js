@@ -7,7 +7,7 @@
 import { getUser, logout } from './evos-session.js';
 
 const NAV_ITEMS = [
-    { key: 'overview',   label: 'Overview',   href: '/hub/', icon: 'grid' },
+    { key: 'overview',   label: 'Home',       href: '/appevoxera', icon: 'grid' },
     { key: 'xera',       label: 'XERA',       href: '/xera', icon: 'bolt' },
     { key: 'ecosystem',  label: 'Ecosystem',  href: '/appevoxera#ecosystem', icon: 'signal' },
     { key: 'integrated', label: 'Integrated', href: '/integrated.html', icon: 'link' },
@@ -20,7 +20,7 @@ const NAV_ITEMS = [
 // Mobile bottom nav is intentionally a shorter set — section 4 of the
 // brief is explicit about not overcrowding it.
 const MOBILE_ITEMS = [
-    { key: 'overview',  label: 'Home',      href: '/hub/', icon: 'grid' },
+    { key: 'overview',  label: 'Home',      href: '/appevoxera', icon: 'grid' },
     { key: 'ecosystem', label: 'Ecosystem', href: '/appevoxera#ecosystem', icon: 'signal' },
     { key: 'xera',      label: 'XERA',      href: '/xera', icon: 'bolt', raised: true },
     { key: 'friends',   label: 'Friends',   href: '/hub/friends.html', icon: 'users' },

@@ -5,7 +5,7 @@
  *   <script src="/free-data-tab.js" data-product="xera" defer></script>
  * Pressing the cross hides it for that PRODUCT only (xera, hub, evosdata, evosgpt, games, website ...) for the rest of
  * that gift day, remembered on this device. Never shown on admin pages or on public agent stores (/store/...). Other products still show it until they are cancelled there too.
- * FAIL QUIET: if the status request fails, nothing is shown. Reveals nothing but the announcement.
+ * FAIL QUIET: never an error on screen. Remembers the last answer for 10 minutes and retries a failed request. Reveals nothing but the announcement.
  */
 (function () {
   'use strict';
@@ -52,11 +52,43 @@
     document.body.appendChild(box);
   }
 
+  // Reliability: the last answer is remembered for a few minutes so the tab appears at once on every refresh, then the
+  // server confirms it. A failed request is retried (cold start, busy network) before giving up, and only a clear
+  // "no gift day" answer ever removes the tab.
+  var CK = 'evos-free-data-last';
+  function cached() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CK) || 'null');
+      return c && c.date && Date.now() - c.ts < 10 * 60 * 1000 ? c : null;
+    } catch (e) { return null; }
+  }
+  function remember(d) { try { localStorage.setItem(CK, JSON.stringify(d ? { date: d.date, ts: Date.now() } : null)); } catch (e) { /* ignore */ } }
+  function present(date) {
+    if (get() === date || document.getElementById('evosFreeData')) return;
+    show(date);
+  }
+  function drop() { var b = document.getElementById('evosFreeData'); if (b) b.remove(); }
+
+  function ask(attempt) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
+    fetch(API + '/api/evosdata/gift-day/public', ctl ? { signal: ctl.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
+      .then(function (d) {
+        if (timer) clearTimeout(timer);
+        if (d && d.active && d.date) { remember(d); present(d.date); }
+        else { remember(null); drop(); }                       // a clear "no gift day"
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        if (attempt < 3) setTimeout(function () { ask(attempt + 1); }, attempt * 2500);   // quiet retry: 2.5s, 5s
+      });
+  }
+
   function run() {
-    fetch(API + '/api/evosdata/gift-day/public').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d || !d.active || !d.date || get() === d.date) return;
-      show(d.date);
-    }).catch(function () { /* quiet */ });
+    var c = cached();
+    if (c) present(c.date);       // instant, confirmed (or removed) by the answer below
+    ask(1);
   }
   if (document.body) run(); else document.addEventListener('DOMContentLoaded', run);
 })();
