@@ -480,3 +480,24 @@ button.hh-app{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .dev-send:disabled{opacity:.6}
 .dev-msg{margin:0;min-height:1.2em;font-size:13px;color:#f59f00}
 .dev-fine{margin:0;font-size:12px;color:var(--text-dim)}
+
+/* ---- Hub profile page ---- */
+.hp-me-row{display:flex;align-items:center;gap:14px}
+.hp-av{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff;background:linear-gradient(135deg,var(--accent,#5b6cff),#22c55e);flex:none}
+.hp-name{font-size:18px;font-weight:700}
+.hp-sub{font-size:12.5px;color:var(--text-dim);margin-top:2px}
+.hp-products{padding:6px 16px}
+.hp-prod{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);text-decoration:none;color:inherit}
+.hp-prod:last-of-type{border-bottom:0}
+.hp-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);flex:none}
+.hp-ico svg{width:19px;height:19px}
+.hp-pname{font-size:14.5px;font-weight:600}
+.hp-ok,.hp-no{margin-left:auto;font-size:12.5px;font-weight:700}
+.hp-ok{color:#4ade80}.hp-no{color:#f87171}
+.hp-note{font-size:12px;color:var(--text-dim);margin:8px 0 4px}
+.hp-mine{margin-top:12px}
+.hp-mine-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hp-time{font-size:22px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.hp-pill{padding:8px 16px;border-radius:20px;background:var(--accent,#5b6cff);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none}
+.hp-link{color:var(--accent,#5b6cff);font-size:13.5px;text-decoration:none}
+.hp-me{margin-bottom:18px}

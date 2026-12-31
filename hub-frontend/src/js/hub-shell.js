@@ -12,6 +12,7 @@ const NAV_ITEMS = [
     { key: 'ecosystem',  label: 'Ecosystem',  href: '/appevoxera#ecosystem', icon: 'signal' },
     { key: 'integrated', label: 'Integrated', href: '/integrated.html', icon: 'link' },
     { key: 'activity',   label: 'Activity',   href: '/hub/#activity', icon: 'clock' },
+    { key: 'profile',    label: 'Profile',    href: '/hub/profile.html', icon: 'user' },
     { key: 'settings',   label: 'Settings',   href: '/hub/settings.html', icon: 'gear' },
 ];
 
@@ -22,7 +23,7 @@ const MOBILE_ITEMS = [
     { key: 'ecosystem', label: 'Ecosystem', href: '/appevoxera#ecosystem', icon: 'signal' },
     { key: 'xera',      label: 'XERA',      href: '/xera', icon: 'bolt', raised: true },
     { key: 'activity',  label: 'Activity',  href: '/hub/#activity', icon: 'clock' },
-    { key: 'settings',  label: 'Profile',   href: '/hub/settings.html', icon: 'user' },
+    { key: 'profile',   label: 'Profile',   href: '/hub/profile.html', icon: 'user' },
 ];
 
 const ICONS = {
