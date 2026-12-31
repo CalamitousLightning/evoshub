@@ -71,6 +71,7 @@ export default defineConfig({
         hubSettings:        'src/pages/hub/settings.html',
         hubProfile:         'src/pages/hub/profile.html',
         hubFriends:         'src/pages/hub/friends.html',
+        hubChat:            'src/pages/hub/chat.html',
         integrated:         'src/pages/integrated.html',
         policy:             'src/pages/policy.html',
         terms:              'src/pages/terms.html',
