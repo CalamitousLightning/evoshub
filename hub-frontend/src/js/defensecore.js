@@ -14,6 +14,8 @@ const MODS = [
   ['System integrity', 'Unexpected setting or code changes.', 'Planned'],
   ['Infrastructure', 'Servers, database and hosting health.', 'Later'],
 ]
+const seenKeys = new Set()   // events already shown; a serious one that is new pops up once
+let firstLoad = true
 const state = { hours: 24, level: '', area: '', data: null }
 let timer = null
 
@@ -145,6 +147,18 @@ function showBlocked(title, text, link) {
   list.append(d)
 }
 
+// Only high and critical events pop up, and only when new since the page opened. Everything else waits in its card.
+function popNew(events) {
+  const fresh = events.filter((e) => !seenKeys.has(e.key))
+  events.forEach((e) => seenKeys.add(e.key))
+  if (firstLoad) { firstLoad = false; return }
+  fresh.filter((e) => RANK[e.level] >= RANK.high).slice(0, 3).forEach((e) => {
+    const t = el('div', 'dc-pop', `${e.title}${e.who ? ' \u00b7 ' + e.who : ''}`)
+    t.setAttribute('role', 'alert'); t.dataset.l = e.level
+    document.body.append(t); setTimeout(() => t.remove(), 9000)
+  })
+}
+
 async function load() {
   msg('')
   if (!token()) return showBlocked('You are not signed in.', 'Sign in to the admin console, then open DefenseCore again.', ['Sign in', '/phasepage'])
@@ -158,7 +172,7 @@ async function load() {
     if (!res.ok) throw new Error(String(res.status))
     state.data = await res.json()
     $('dcSub').textContent = `Security events across the platform. Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
-    drawLevels(); drawAreas(); drawList()
+    drawLevels(); drawAreas(); drawList(); popNew(state.data.events || [])
   } catch (e) { msg('Could not load the security log. Check your connection and refresh.') }
 }
 
