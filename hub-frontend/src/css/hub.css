@@ -501,3 +501,23 @@ button.hh-app{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .hp-pill{padding:8px 16px;border-radius:20px;background:var(--accent,#5b6cff);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none}
 .hp-link{color:var(--accent,#5b6cff);font-size:13.5px;text-decoration:none}
 .hp-me{margin-bottom:18px}
+
+/* ---- Hub friends page ---- */
+.hf-code{font-size:22px;font-weight:800;margin:4px 0 10px;word-break:break-all}
+.hf-btns{display:flex;gap:8px;flex-wrap:wrap}
+.hp-pill{border:0;cursor:pointer;font-family:inherit}
+.hp-pill.hf-ghost{background:rgba(255,255,255,.1);color:var(--text-dim)}
+.hp-pill:disabled{opacity:.6}
+.hf-list{padding:4px 16px}
+.hf-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.hf-row:last-child{border-bottom:0}
+.hf-name{font-size:14.5px;font-weight:600}
+.hf-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.hf-modal{width:min(340px,100%);background:#171a33;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:26px 20px;text-align:center;color:#eef0ff}
+.hf-modal h2{font-size:19px;margin:0 0 4px}.hf-modal p{margin:0;color:#9aa0cc;font-size:13px}
+.hf-slot{margin:18px 0;border:2px solid #22c55e;border-radius:16px;background:#0f1226;padding:22px 8px;min-height:72px;display:flex;align-items:center;justify-content:center}
+.hf-mid{font-size:22px;font-weight:900}.hf-flash{color:#9aa0cc}
+.hf-won{font-size:26px;font-weight:900;color:#4ade80;margin:0 0 14px}
+.hf-done{padding:12px 30px;font-size:14px}
+.hp-rw{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+.hp-rw:last-child{border-bottom:0}
