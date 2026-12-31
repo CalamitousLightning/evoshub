@@ -29,6 +29,7 @@ async function load() {
         drawMe(data);
         drawProducts(data.products || {});
         if (data.products && data.products.xera) loadMining();
+        loadRewards();
     } else {
         drawProducts({});
         setNote('Could not load your product activity just now.');
@@ -81,4 +82,18 @@ async function loadMining() {
 function fmt(ms) {
     const t = Math.max(0, Math.floor(ms / 1000));
     return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+async function loadRewards() {
+    const box = document.getElementById('hpRewards');
+    let r = null;
+    try { r = await apiFetch('/api/hub/rewards'); } catch (e) { /* offline */ }
+    if (!r || r.status !== 'ok') { box.innerHTML = '<p class="hp-note" style="margin:6px 0">Could not load your rewards just now.</p>'; return; }
+    if (!r.claims) { box.innerHTML = '<p class="hp-note" style="margin:6px 0">No rewards yet. <a class="hp-link" href="/hub/friends.html">Invite friends</a> and claim a prize for each one who orders.</p>'; return; }
+    const rows = [];
+    if (r.wallet) rows.push(['EVOS Data wallet', 'GH\u20b5' + r.wallet.toLocaleString(undefined, { maximumFractionDigits: 2 })]);
+    if (r.xera) rows.push(['XERA', r.xera.toLocaleString(undefined, { maximumFractionDigits: 2 })]);
+    (r.gpt_trials || []).forEach((t) => rows.push([t, '']));
+    box.innerHTML = rows.map(([a, b]) => `<div class="hp-rw"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('') +
+        `<p class="hp-note" style="margin:8px 0 0">${r.claims} friend${r.claims === 1 ? '' : 's'} claimed \u00b7 <a class="hp-link" href="/hub/friends.html">Friends</a></p>`;
 }
