@@ -53,6 +53,7 @@ const ICON = {
   people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 010 5.8"/><path d="M18 14.3c1.8.8 3 2.6 3 4.7"/>',
   audit: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
   summary: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  records: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   gifts: '<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H8a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4a2.5 2.5 0 000-5C13 2 12 7 12 7z"/>',
 }
 const SECTIONS = [
@@ -63,12 +64,9 @@ const SECTIONS = [
   ]],
   ['Access', [['people', 'People', 'People and roles', 'Everyone with admin access, grouped under their role.']]],
   ['Rewards', [['gifts', 'Gifts', 'Weekend gifts', 'Gift days, gifts and codes. Only the owner can change these.']]],
-  ['Records', [
-    ['audit', 'Audit', 'Audit trail', 'Every access change and decision, kept permanently.'],
-    ['summary', 'Summary', 'Summary', 'Totals only. No names, emails or balances.'],
-  ]],
+  ['Records', [['records', 'Reports', 'Reports', 'Totals, and everything that changed, grouped by product.']]],
 ]
-const NEEDS = { overview: () => true, gifts: () => !!(me && me.owner), approvals: () => can('admin:approvals:view'), developers: () => can('developers:submissions:view'), people: () => can('admin:users:view'), audit: () => can('admin:audit:view'), summary: () => can('reports:summary:view') }
+const NEEDS = { overview: () => true, gifts: () => !!(me && me.owner), approvals: () => can('admin:approvals:view'), developers: () => can('developers:submissions:view'), people: () => can('admin:users:view'), records: () => can('admin:audit:view') || can('reports:summary:view') }
 let counts = { approvals: 0, developers: 0 }
 
 function tabs() {
@@ -100,6 +98,27 @@ async function loadCounts() {
   return { a, d }
 }
 
+// Owner-only live cards. Each fails quiet: a card that cannot load is simply not drawn.
+async function todayCards() {
+  const box = $('acToday'); if (!box) return
+  const get = async (path) => { try { const r = await fetch(`${API_BASE}${path}`, { headers: authHeaders() }); return r.ok ? await r.json() : null } catch (e) { return null } }
+  const [g, f] = await Promise.all([get('/api/admin/gift-day/overview'), get('/api/admin/gift-day/referral-config')])
+  const cards = []
+  if (g) {
+    const b = g.budget || {}, t = g.totals || {}
+    cards.push(`<button type="button" class="ac-card" data-goto="gifts"><span class="ac-card-k">Free data</span>
+      <b>${g.today_is_gift_day ? 'Gift day is on' : 'No gift day today'}</b>
+      <small>${g.today_is_gift_day ? `${t.open ?? 0} codes open, ${t.used ?? 0} used` : 'Weekend gift days are set in Gifts'}</small>
+      <small>Pool today: GH\u20b5${Number(b.pool || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} (${esc(b.mode || 'fixed')})</small></button>`)
+  }
+  if (f && f.config) {
+    cards.push(`<button type="button" class="ac-card" data-goto="gifts"><span class="ac-card-k">Friend rewards</span>
+      <b>${f.config.enabled ? 'On' : 'Paused'}</b>
+      <small>${(f.config.prizes || []).length} prizes, up to ${f.config.monthly_cap} claims per person a month</small></button>`)
+  }
+  box.innerHTML = cards.join('')
+}
+
 async function overview() {
   const groups = AREA_GROUPS.map(([title, areas]) => {
     const tiles = areas.filter(([p]) => levelOf(p) !== 'none').map(([p, name, href]) => {
@@ -112,8 +131,12 @@ async function overview() {
     })
     return tiles.length ? `<h2 class="ac-h">${title}</h2><div class="ac-tiles">${tiles.join('')}</div>` : ''
   }).join('')
-  if (!groups) { $('acBody').innerHTML = '<div class="ac-panel">You are signed in, but no administration area has been assigned to you yet. Ask the owner.</div>'; return }
-  $('acBody').innerHTML = `<div id="acNeeds" class="ac-needs"></div><div class="ac-stats" id="acStats"></div>${groups}`
+  if (!groups && !me.owner) { $('acBody').innerHTML = '<div class="ac-panel">You are signed in, but no administration area has been assigned to you yet. Ask the owner.</div>'; return }
+  $('acBody').innerHTML = `<h2 class="ac-h">Needs you</h2><div id="acNeeds" class="ac-needs"></div>
+    <h2 class="ac-h">At a glance</h2><div class="ac-stats" id="acStats"></div>
+    ${me.owner ? '<div class="ac-cards" id="acToday"></div>' : ''}
+    ${groups ? `<h2 class="ac-h" style="margin-top:22px">Your areas</h2>${groups}` : ''}`
+  if (me.owner) todayCards()
   const { a, d } = await loadCounts()
   tabs()
   const needs = []
@@ -212,18 +235,46 @@ async function people() {
   body.innerHTML = `${search}<div class="ac-roles" style="margin-top:2px">${cards.join('') || '<div class="ac-panel">No admins yet.</div>'}</div>${empty.length ? `<p class="ac-quiet">Roles nobody holds yet: ${esc(empty.join(', '))}.</p>` : ''}`
 }
 
-async function audit() {
-  const body = $('acBody')
-  body.innerHTML = '<p class="ac-meta">Loading…</p>'
-  const { events } = await api('/audit?limit=100')
-  body.innerHTML = `<div class="ac-panel">${events.map((e) => `<div class="ac-row"><b>${esc(e.action.replace(/_/g, ' '))}</b>
-    <span class="ac-meta">${new Date(e.at).toLocaleString()} · by ${e.actor ?? 'system'} · ${esc(e.product || '')} ${esc(e.target || '')}</span>
-    <span class="ac-meta">${esc(JSON.stringify(e.previous) || '')} ${e.new ? '→ ' + esc(JSON.stringify(e.new)) : ''}</span></div>`).join('') || 'Nothing recorded yet.'}</div>`
+const PRODUCT_NAME = { evosdata: 'EVOS Data', xera: 'XERA', hub: 'EVOS Hub', evosgpt: 'EVOSGPT', developers: 'Developers', school: 'Evox School', admin: 'Administration' }
+const productName = (p) => PRODUCT_NAME[String(p || '').toLowerCase()] || (p ? String(p).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'General')
+// Actions that change money, access or accounts are flagged so the owner can find them quickly.
+const SENSITIVE = /delete|remove|revoke|suspend|freeze|ban|reset|role|permission|wallet|refund|payout|withdraw|owner|approve/i
+
+function auditCard(name, items) {
+  const flagged = items.filter((e) => SENSITIVE.test(e.action)).length
+  const row = (e) => `<div class="ac-row"><b>${esc(e.action.replace(/_/g, ' '))}${SENSITIVE.test(e.action) ? ' <span class="ac-pill warn">sensitive</span>' : ''}</b>
+    <span class="ac-meta">${new Date(e.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} \u00b7 by ${esc(e.actor ?? 'system')} ${esc(e.target || '')}</span>
+    ${e.new ? `<span class="ac-meta">${esc(JSON.stringify(e.previous) || '')} \u2192 ${esc(JSON.stringify(e.new))}</span>` : ''}</div>`
+  const first = items.slice(0, 5).map(row).join('')
+  const rest = items.slice(5).map(row).join('')
+  return `<div class="ac-panel ac-pg"><div class="ac-pg-h"><b>${esc(name)}</b><span class="ac-meta">${items.length} change${items.length === 1 ? '' : 's'}${flagged ? ` \u00b7 ${flagged} sensitive` : ''}</span></div>
+    ${first}${rest ? `<details class="ac-more"><summary>Show ${items.length - 5} more</summary>${rest}</details>` : ''}</div>`
 }
 
-async function summary() {
-  const data = await api('/summary')
-  $('acBody').innerHTML = `<div class="ac-stats">${Object.entries(data).map(([k, v]) => `<div class="ac-stat"><b>${esc(v)}</b><span>${esc(k.replace(/_/g, ' '))}</span></div>`).join('')}</div>`
+async function records() {
+  const body = $('acBody')
+  body.innerHTML = '<p class="ac-meta">Loading\u2026</p>'
+  const [sum, aud] = await Promise.all([
+    can('reports:summary:view') ? api('/summary').catch(() => null) : null,
+    can('admin:audit:view') ? api('/audit?limit=300').catch(() => null) : null,
+  ])
+  let html = ''
+  if (sum) {
+    html += `<h2 class="ac-h">Totals</h2><div class="ac-stats">${Object.entries(sum).map(([k, v]) => `<div class="ac-stat"><b>${esc(v)}</b><span>${esc(k.replace(/_/g, ' '))}</span></div>`).join('')}</div>`
+  }
+  if (aud) {
+    const groups = new Map()
+    for (const e of aud.events || []) {
+      const k = productName(e.product)
+      if (!groups.has(k)) groups.set(k, [])
+      groups.get(k).push(e)
+    }
+    html += `<h2 class="ac-h" style="margin-top:22px">What changed, by product</h2>`
+    html += groups.size ? `<div class="ac-cards ac-cards-wide">${[...groups.entries()].map(([name, items]) => auditCard(name, items)).join('')}</div>`
+      : '<div class="ac-panel">Nothing recorded yet.</div>'
+    html += '<p class="ac-meta">Showing the latest 300 changes. The full trail is kept permanently.</p>'
+  }
+  body.innerHTML = html || '<div class="ac-panel">Nothing to show with your access.</div>'
 }
 
 async function render() {
@@ -234,8 +285,7 @@ async function render() {
     else if (tab === 'approvals') await approvals()
     else if (tab === 'developers') await developers()
     else if (tab === 'people') await people()
-    else if (tab === 'audit') await audit()
-    else if (tab === 'summary') await summary()
+    else if (tab === 'records') await records()
     else if (tab === 'gifts') await (await import('./admin-console-gifts.js')).mountGifts($('acBody'))
   } catch (e) { msg(e.message) }
   tabs()
@@ -291,7 +341,7 @@ document.addEventListener('submit', (e) => e.preventDefault())
     $('acMeName').textContent = names[0] || 'Admin, no role yet'
     $('acWho').textContent = me.owner ? 'Signed in as Owner' : `Signed in${names.length > 1 ? ' · +' + (names.length - 1) + ' more' : ''}`
     $('acMeAva').textContent = (names[0] || 'A').charAt(0).toUpperCase()
-    if (!me.owner && can('reports:summary:view') && !can('admin:dashboard:view')) tab = 'summary'
+    if (!me.owner && can('reports:summary:view') && !can('admin:dashboard:view')) tab = 'records'
     render()
     if (tab !== 'overview') loadCounts().then(tabs)
   } catch (e) { $('acWho').textContent = 'Access denied'; msg(e.message) }
