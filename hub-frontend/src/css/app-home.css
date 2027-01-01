@@ -99,7 +99,7 @@ a{color:inherit;text-decoration:none}
   .ah--home{max-width:780px;padding-left:28px;padding-right:28px}
   .ah--home .ah-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
   .ah--home .ah-greet,.ah--home .ah-title,.ah--home .ah-grid,.ah--home .ah-activity,.ah--home .ah-links,.ah--home .ah-copy{grid-column:1/-1}
-  .ah--home .ah-xera,.ah--home .ah-updates{margin:0 0 28px;align-self:stretch}
+  .ah--home .ah-xera,.ah--home .ah-updates,.ah--home .ah-chats{margin:0 0 28px;align-self:stretch}
   .ah--home #ecoScope{grid-column:1/-1;min-width:0}
   .ah--home .ah-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px}
   .ah--home .ah-tile{width:76px;height:76px;border-radius:22px}

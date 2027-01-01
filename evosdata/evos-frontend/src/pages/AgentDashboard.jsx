@@ -213,18 +213,18 @@ export default function AgentDashboard({ user, setPage, onCustomerView }) {
                     ) : error ? null : txs.length === 0 ? (
                         <div className="ad-empty">
                             <div className="ad-empty-title">Nothing here yet</div>
-                            <p>Your commission and withdrawals show up here. Share your store link to get your first sale.</p>
+                            <p>Your deposits, purchases, commission and withdrawals show up here. Share your store link to get your first sale.</p>
                             <button className="ad-btn ad-btn-gold" onClick={() => setPage("agent-store-settings")}>Open store settings</button>
                         </div>
                     ) : (
                         <ul className="ad-list">
                             {txs.map((tx, i) => {
-                                const isCredit     = tx.type === "credit";
-                                const isWithdrawal = tx.type === "withdrawal";
+                                const isCredit = tx.type === "credit";
+                                const kind = txKind(tx);
                                 return (
                                     <li key={tx.id ?? i} className={`ad-tx ${isCredit ? "ad-in" : "ad-out"}`}>
                                         <div className="ad-tx-main">
-                                            <div className="ad-tx-type">{isCredit ? "Commission earned" : isWithdrawal ? "Withdrawal" : "Debit"}</div>
+                                            <div className="ad-tx-type">{TX_LABEL[kind]}</div>
                                             <div className="ad-tx-meta">
                                                 {when(tx.created_at)}{tx.created_at && tx.reference ? "  " : ""}<span className="ad-ref">{tx.reference || ""}</span>
                                             </div>
@@ -244,6 +244,16 @@ export default function AgentDashboard({ user, setPage, onCustomerView }) {
 }
 
 // All styling lives here so it can use real CSS (the notched slip, focus rings, the two-column layout).
+// What a wallet line really is. Credits tied to a customer order are store commission, a "-REFUND" reference is a refund,
+// and any other credit is money the agent put in. Debits are purchases from the wallet.
+const TX_LABEL = { deposit: "Deposit", debit: "Debit", commission: "Commission earned", withdrawal: "Withdrawal", refund: "Refund" };
+function txKind(tx) {
+    if (tx.type === "withdrawal") return "withdrawal";
+    if (tx.type === "debit") return "debit";
+    if (String(tx.reference || "").toUpperCase().endsWith("-REFUND")) return "refund";
+    return tx.order_id ? "commission" : "deposit";
+}
+
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap');
 

@@ -75,15 +75,22 @@
         <span class="ah-xera-chev" aria-hidden="true">&rsaquo;</span>
       </a>
 
-      <!-- Admin announcements: latest post preview; the full feed lives at /updates. Public, read-only. -->
-      <a class="ah-updates" id="updatesCard" href="/hub/chat.html#updates" aria-label="Open updates">
-        <div class="ah-updates-head">
-          <span class="ah-updates-title">Updates</span>
-          <span class="ah-updates-count" id="updatesCount" hidden></span>
-          <span class="ah-updates-all">See all &rsaquo;</span>
+      <!-- Chats: one card. Tap it and the rooms pop out: Updates (read only), General, Friends, Notifications. -->
+      <section class="ah-chats" id="chatsCard" aria-label="Chats">
+        <button type="button" class="ah-chats-head" id="chatsHead" aria-expanded="false" aria-controls="chatsList">
+          <span class="ah-updates-title">Chats</span>
+          <span class="ah-updates-count" id="chatsCount" hidden></span>
+          <span class="ah-chats-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <p class="ah-chats-peek" id="chatsPeek">Loading&hellip;</p>
+        <div class="ah-chats-list" id="chatsList" hidden>
+          <a class="ah-chat-row" href="/hub/chat.html#updates"><span class="ah-chat-ic">&#128227;</span><span class="ah-chat-tx"><b>Updates</b><small id="chUpdatesSub">Announcements from EVOXERA</small></span><em id="chUpdatesN" hidden></em></a>
+          <a class="ah-chat-row" href="/hub/chat.html#general"><span class="ah-chat-ic">&#128172;</span><span class="ah-chat-tx"><b>General</b><small>Everyone in EVOXERA</small></span><em id="chGeneralN" hidden></em></a>
+          <a class="ah-chat-row" href="/hub/chat.html#friends"><span class="ah-chat-ic">&#128101;</span><span class="ah-chat-tx"><b>Friends</b><small>You and the friends you invited</small></span><em id="chFriendsN" hidden></em></a>
+          <button type="button" class="ah-chat-row" id="chNotif"><span class="ah-chat-ic">&#128276;</span><span class="ah-chat-tx"><b>Notifications</b><small>Orders, rewards and alerts</small></span><em id="chNotifN" hidden></em></button>
+          <a class="ah-chat-row ah-chat-all" href="/hub/chat.html">Open all chats &rsaquo;</a>
         </div>
-        <div class="ah-updates-row" id="updatesRow"><p class="ah-updates-empty">Loading&hellip;</p></div>
-      </a>
+      </section>
 
       <h2 class="ah-title" id="ecosystem">Ecosystem</h2>
       <div id="ecoScope">
