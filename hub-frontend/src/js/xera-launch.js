@@ -53,9 +53,9 @@ const stat = (label, value) => el('div', { class: 'xl-stat' }, [el('span', { tex
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /** Opens a modal dialog. Returns {root, close}. Esc closes if `dismissible`. */
-function openModal({ labelId, dismissible, onClose, content }) {
+function openModal({ labelId, dismissible, compact, onClose, content }) {
     const previouslyFocused = document.activeElement;
-    const card = el('div', { class: 'xl-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': labelId, tabindex: '-1' }, content);
+    const card = el('div', { class: compact ? 'xl-card xl-compact' : 'xl-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': labelId, tabindex: '-1' }, content);
     const root = el('div', { class: 'xl-overlay' }, card);
     let closed = false;
 
@@ -91,6 +91,15 @@ function waitForModal(build) {
 
 // ------------------------------------------------------------------- welcome
 const WELCOME_KEY = 'xera_welcome_shown';
+// "Hide for a while": closing with the X hides the notice for 7 days, or 30 days when the box is ticked.
+const SNOOZE_KEY = 'xera_welcome_hidden_until';
+const DAY = 86400000;
+function snoozed() {
+    try { return Number(localStorage.getItem(SNOOZE_KEY) || 0) > Date.now(); } catch (e) { return false; }
+}
+function snooze(days) {
+    try { localStorage.setItem(SNOOZE_KEY, String(Date.now() + days * DAY)); } catch (e) { /* private mode: shows again next time */ }
+}
 
 /** Call on sign-out so the next sign-in shows the welcome popup again. */
 export function resetLaunchSession() {
@@ -102,6 +111,7 @@ export function resetLaunchSession() {
  *  This only controls display; it is not an authority for anything. */
 export async function maybeShowWelcome(req) {
     if (welcomeChecked) return;
+    if (snoozed()) { welcomeChecked = true; return; }
     try { if (sessionStorage.getItem(WELCOME_KEY)) { welcomeChecked = true; return; } } catch (e) { /* ignore */ }
     welcomeChecked = true;
     let launch;
@@ -129,13 +139,16 @@ export async function maybeShowWelcome(req) {
                 });
             } catch (e) { /* shown again next time at worst; never blocks the user */ }
         };
+        const hide = el('input', { type: 'checkbox', id: 'xlHide' });
         const { close } = openModal({
             labelId: 'xlWelcomeTitle',
-            dismissible: false,
-            onClose: done,
+            dismissible: true,                       // Esc and the X close it too
+            compact: true,
+            // Closing without "Continue" never marks the notice as read on the server: it only hides it for a while.
+            onClose: (reason) => { if (reason !== 'continue') snooze(hide.checked ? 30 : 7); done(); },
             content: [
-                el('div', { class: 'xl-hero' }, [el('span', { class: 'xl-hero-icon', 'aria-hidden': 'true', text: '⛏️' })]),
-                el('h2', { id: 'xlWelcomeTitle', class: 'xl-title xl-center', text: WELCOME_COPY.title }),
+                el('button', { class: 'xl-x', type: 'button', 'aria-label': 'Close', text: '\u2715', onclick: () => close('x') }),
+                el('h2', { id: 'xlWelcomeTitle', class: 'xl-title', text: '\u26cf\ufe0f ' + WELCOME_COPY.title }),
                 el('p', { class: 'xl-lead', text: WELCOME_COPY.lead }),
                 el('ul', { class: 'xl-points' }, WELCOME_COPY.points.map((p) =>
                     el('li', { class: 'xl-point' }, [
@@ -143,9 +156,10 @@ export async function maybeShowWelcome(req) {
                         el('div', {}, [el('b', { text: p.title }), el('p', { text: p.text })]),
                     ]))),
                 slotsLine ? el('p', { class: 'xl-chip', text: slotsLine }) : null,
+                el('label', { class: 'xl-hide', for: 'xlHide' }, [hide, document.createTextNode(' Don\u2019t show this again for 30 days')]),
                 el('div', { class: 'xl-actions xl-actions-full' }, [
                     el('button', { class: 'xl-btn xl-primary', type: 'button', text: 'Continue to XERA',
-                        onclick: async (e) => { e.currentTarget.disabled = true; await markSeen(); close('continue'); } }),
+                        onclick: async (e) => { e.currentTarget.disabled = true; await markSeen(); if (hide.checked) snooze(30); close('continue'); } }),
                 ]),
             ],
         });
