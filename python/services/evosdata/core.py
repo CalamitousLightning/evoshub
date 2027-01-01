@@ -45,6 +45,7 @@ from utils.rate_limit import limiter          # the Hub's single shared limiter
 from services.evosdata.db import get_supabase
 from services.evosdata import datamart_stock
 from services.evosdata.dispatch_safety import hold_if_unknown, is_unconfirmed
+from services.evosdata import paid_sweeper
 from services.evosdata import xera_discount
 from services.evosdata import pricing as pay_pricing
 from services.evosdata.wallet_ops import adjust_agent_wallet as _adjust_agent_wallet, InsufficientWallet
@@ -2517,6 +2518,11 @@ async def retry_stuck_orders():
             logger.info("RETRY JOB: scanning for stuck orders...")
             now   = utc_now()
             floor = (now - timedelta(minutes=STUCK_AFTER_MINUTES)).isoformat()
+
+            try:    # orders left at 'paid' (restart / lost answer): confirm the payment, then hand them to this job
+                paid_sweeper.sweep(supabase, _paystack_confirms_paid)
+            except Exception as e:
+                logger.error("PAID SWEEP ERROR: %s", e)
 
             stuck = supabase.table("orders") \
                 .select("*") \
