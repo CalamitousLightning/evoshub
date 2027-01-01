@@ -538,10 +538,27 @@ async function refreshBalance() {
     } catch (e) { /* balance refreshes on the next load */ }
 }
 
+// A claim can be turned away for a moment: the phone clock may be a second or two ahead of the server, or the
+// server may hiccup. Those are retried quietly instead of showing an error and making people tap again.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const retryable = (e) => !e.status || e.status >= 500 || e.status === 429 || /hasn.t finished/i.test(e.message || '');
+async function claimWithRetry(sessionId) {
+    let last;
+    for (let i = 0; i < 5; i++) {
+        try { return await req('/api/xera/mining/claim', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) }); }
+        catch (e) { last = e; if (!retryable(e)) throw e; await wait(900 + i * 500); }
+    }
+    throw last;
+}
+
+let tapBusy = false;
 async function startOrClaim(btn, errEl) {
     if (!askSignIn('start mining')) return;
+    if (tapBusy) return;                 // extra taps while one is running are ignored
+    tapBusy = true;
     errEl.textContent = '';
-    btn.disabled = true;
+    const both = [$('miningAction'), $('miningActionDash')];
+    both.forEach((b) => { b.disabled = true; });
     try {
         if (!mining) {
             // Agreement first (if the server requires it), then the real start call.
@@ -550,17 +567,26 @@ async function startOrClaim(btn, errEl) {
             mining = d.mining;
             refreshBalance(); // a bonus may have been credited
         } else {
-            await req('/api/xera/mining/claim', { method: 'POST', body: JSON.stringify({ session_id: mining.id }) });
+            both.forEach((b) => { b.textContent = 'Claiming\u2026'; });
+            const c = await claimWithRetry(mining.id);
             mining = null;
-            await load();
+            if (c && c.new_balance != null) { $('balance').textContent = fmt(c.new_balance); $('balanceWallet').textContent = fmt(c.new_balance); }
+            // Straight into the next session: no second tap and no waiting for a full reload.
+            try {
+                both.forEach((b) => { b.textContent = 'Starting\u2026'; });
+                const d = await startMiningWithOnboarding(req);
+                if (d) mining = d.mining;
+            } catch (e2) { errEl.textContent = `Claimed. ${e2.message || 'Tap Start mining to begin again.'}`; }
+            load().catch(() => {});      // refresh everything else in the background
         }
         renderMining();
     } catch (e) {
         errEl.textContent = e.message;
     } finally {
+        tapBusy = false;
         if (!(mining && new Date(mining.expires_at) > Date.now())) {
-            $('miningAction').disabled = false;
-            $('miningActionDash').disabled = false;
+            both.forEach((b) => { b.disabled = false; });
+            renderMining();
         }
     }
 }

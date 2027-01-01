@@ -196,29 +196,26 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { if
 loadXera()
 setView(view)
 
-// ---- Chats card: one tap pops out Updates, General, Friends and Notifications, each with its own new count ----
+// ---- Chats: one card on the home. Tap it and a pop-up lists Updates, General, Friends chat room and More, each with a new count ----
 const setN = (id, n) => { const e = $(id); if (!e) return; e.textContent = n > 99 ? '99+' : String(n); e.hidden = !n }
 async function loadChatsCard({ quiet = false } = {}) {
   try {
     const c = await chatCounts()
     const bell = Number((document.querySelector('#evxBell .n') || {}).textContent) || 0
-    const total = c.total + bell
+    const total = c.updates + c.general + c.friends
     $('chatsCount').textContent = `${total} new`; $('chatsCount').hidden = !total
     $('chatsCard').classList.toggle('has-new', total > 0)
-    setN('chUpdatesN', c.updates); setN('chGeneralN', c.general); setN('chFriendsN', c.friends); setN('chNotifN', bell)
-    if (c.preview) {
-      $('chUpdatesSub').textContent = (c.preview.body || 'New image').slice(0, 70)
-      $('chatsPeek').textContent = total ? `${total} new across your rooms` : 'You are all caught up'
-    } else { $('chatsPeek').textContent = 'Tap to open your rooms' }
-  } catch (e) { if (!quiet) $('chatsPeek').textContent = 'Tap to open your rooms' }
+    setN('chUpdatesN', c.updates); setN('chGeneralN', c.general); setN('chFriendsN', c.friends)
+    if (c.preview) $('chUpdatesSub').textContent = (c.preview.body || 'New image').slice(0, 70)
+  } catch (e) { /* the card still opens the pop-up */ }
 }
-$('chatsHead').addEventListener('click', () => {
-  const open = $('chatsList').hidden
-  $('chatsList').hidden = !open
-  $('chatsHead').setAttribute('aria-expanded', String(open))
-  $('chatsCard').classList.toggle('open', open)
-})
-$('chNotif').addEventListener('click', () => { const b = document.querySelector('#evxBell .b'); if (b) b.click() })
+const chatsBack = $('chatsBack')
+const openChats = () => { chatsBack.hidden = false; $('chatsClose').focus(); loadChatsCard({ quiet: true }) }
+const closeChats = () => { chatsBack.hidden = true; $('chatsCard').focus() }
+$('chatsCard').addEventListener('click', openChats)
+$('chatsClose').addEventListener('click', closeChats)
+chatsBack.addEventListener('click', (e) => { if (e.target === chatsBack) closeChats() })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !chatsBack.hidden) closeChats() })
 loadChatsCard()
 startAutoRefresh(() => loadChatsCard({ quiet: true }))   // every 5 minutes while the app is open
 window.addEventListener('evos-bell-count', () => loadChatsCard({ quiet: true }))
