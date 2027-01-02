@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { userApi } from "../lib/userApi";
 import { COMMUNITY_URL } from "../lib/community";
 
 // Free gift day: enter the code from the channel, see the gift, and if it is data pick the number to receive it.
-// The server decides everything (account, 2 purchases today, one win per day, random gift); this only shows it.
+// The server decides everything (account, 2 purchases today, codes per person, random gift); this only shows it.
 const NETS = { MTN: "MTN", AIRTELTIGO: "AirtelTigo", TELECEL: "Telecel" };
 const clean = (v) => v.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 7);
 
@@ -17,18 +17,31 @@ export default function GiftDayModal({ user, info, onClose, onChanged, guest = f
   const [phone, setPhone] = useState("");
   const [network, setNetwork] = useState("");
 
-  // a data gift won earlier and not yet sent: go straight to picking the number
-  useEffect(() => {
+  const shown = useRef(new Set());             // data gifts already put on screen in this window
+  const pickPending = () => {
     const p = info?.pending_data;
-    if (p && !win) setWin({ kind: "DATA", amount: p.gb, code_id: p.code_id, needs_number: true, networks: p.networks });
-  }, [info?.pending_data]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!p) return;
+    shown.current.add(p.code_id);
+    setErr(""); setDone(null); setPhone(""); setNetwork("");
+    setWin({ kind: "DATA", amount: p.gb, code_id: p.code_id, needs_number: true, networks: p.networks });
+  };
+  // a data gift won earlier and not yet sent: go straight to picking the number (once, so typing a next code is not interrupted)
+  useEffect(() => {
+    const id = info?.pending_data?.code_id;
+    if (id && !win && !shown.current.has(id)) pickPending();
+  }, [info?.pending_data?.code_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const limit = info?.codes_per_person || 1;
+  const left = win?.codes_left ?? info?.codes_left ?? 0;
+  const another = () => { setWin(null); setDone(null); setCode(""); setErr(""); setPhone(""); setNetwork(""); };
+  const anotherBtn = limit > 1 && left > 0 && <button style={s.btn2} onClick={another}>Enter another code ({left} left)</button>;
 
   const need = Math.max(0, (info?.needed || 2) - (info?.purchases || 0));
   const submit = async () => {
     setErr(""); setBusy(true);
     const r = await userApi(user, "/gift-day/redeem", { method: "POST", body: { user_id: user.id, code } });
     setBusy(false);
-    if (r.ok && r.data.status === "won") { setWin(r.data); onChanged?.(); return; }
+    if (r.ok && r.data.status === "won") { shown.current.add(r.data.code_id); setWin(r.data); onChanged?.(); return; }
     setErr(typeof r.data?.detail === "string" ? r.data.detail : r.needsLogin ? "Please sign in again." : "Could not check the code. Try again.");
   };
   const send = async () => {
@@ -74,6 +87,8 @@ export default function GiftDayModal({ user, info, onClose, onChanged, guest = f
             <div style={s.big}>✅ {done.gb}GB is on its way</div>
             <div style={s.sub}>To {done.phone} ({NETS[done.network] || done.network}).</div>
             {done.delivery === "queued" && <div style={s.sub}>It is queued and will be delivered shortly.</div>}
+            {anotherBtn}
+            {info?.pending_data && info.pending_data.code_id !== win?.code_id && <button style={s.btn2} onClick={pickPending}>Send your next {info.pending_data.gb}GB</button>}
             <button style={s.btn} onClick={onClose}>Done</button>
           </div>
         ) : win ? (
@@ -93,10 +108,12 @@ export default function GiftDayModal({ user, info, onClose, onChanged, guest = f
                 {err && <div style={s.err}>{err}</div>}
                 <button style={s.btn} disabled={busy || !phoneOk || !network} onClick={send}>{busy ? "Sending…" : `Send my ${win.amount}GB`}</button>
                 <div style={s.sub}>You have 7 days to pick the number.</div>
+                {anotherBtn}
               </>
             ) : (
               <>
                 <div style={s.sub}>{win.payout === "paid" ? "Added to your account." : win.kind === "XERA" ? "It is added as soon as your XERA wallet is active." : "It is being added to your account."}</div>
+                {anotherBtn}
                 <button style={s.btn} onClick={onClose}>Done</button>
               </>
             )}
@@ -104,13 +121,15 @@ export default function GiftDayModal({ user, info, onClose, onChanged, guest = f
         ) : (
           <div>
             {!win && <button style={s.how} onClick={() => setView("steps")}>ⓘ How to get free data</button>}
+            {info?.pending_data && <button style={s.btn2} onClick={pickPending}>Send your {info.pending_data.gb}GB</button>}
             {info?.won_today ? (
-              <div style={s.sub}>You already won a gift today. See you on the next gift day.</div>
+              <div style={s.sub}>{limit > 1 ? `You used your ${limit} codes today.` : "You already won a gift today."} See you on the next gift day.</div>
             ) : info?.gifts_finished ? (
               <div style={s.sub}>Today's gifts are finished. Come back on the next gift day.</div>
             ) : (
               <>
                 <div style={s.sub}>Buy data {info?.needed || 2} times today to qualify, then enter the code from our channel.</div>
+                {!guest && limit > 1 && <div style={s.sub}>You can use {limit} codes today · {info?.codes_left ?? limit} left.</div>}
                 {!guest && <div style={s.prog}>Your purchases today: <b>{info?.purchases || 0} of {info?.needed || 2}</b>{need > 0 ? ` · ${need} more to go` : " ✓"}</div>}
                 {guest ? (
                   <>

@@ -138,6 +138,7 @@ async function load() {
   const wd = $('gf-weekday'); wd.textContent = '';
   DAYS.forEach((n, i) => { const o = el('option', '', n); o.value = i; if (i === cfg.default_weekday) o.selected = true; wd.append(o); });
   $('gf-enabled').checked = !!cfg.enabled; $('gf-min').value = cfg.min_purchases;
+  if ($('gf-percode')) $('gf-percode').value = cfg.codes_per_person || 1;
   $('gf-cap').value = cfg.budget_cap_cedi; $('gf-datacost').value = cfg.data_gift_cost_cedi; $('gf-xcap').value = cfg.xera_cap;
   if (!$('gf-cdate').value) $('gf-cdate').value = d.today;
   if (!$('gf-day').value) $('gf-day').value = d.today;
@@ -170,7 +171,7 @@ async function loadCodes() {
 const MARKUP = `<div class="gf-root">
         <div class="dx-stack">
           <p class="dx-card dx-panel dx-note" style="font-size:12.5px">
-            <b>Owner only.</b> On a gift day, make codes and paste them in the channel. A customer with an account and enough paid data purchases that day can use one code and gets a random gift. One code is one person, and one win per person per day. Nothing here runs by itself.
+            <b>Owner only.</b> On a gift day, make codes and paste them in the channel. A customer with an account and enough paid data purchases that day can use codes, and each code gives a random gift. A code works once; you set how many codes one person can use in a day. Nothing here runs by itself.
           </p>
           <p class="banner-error" id="gf-err" role="alert" hidden></p>
           <div class="dx-kpis" id="gf-kpis"></div>
@@ -181,6 +182,7 @@ const MARKUP = `<div class="gf-root">
               <label class="dx-note">Default day <select class="dx-select" id="gf-weekday" style="width:auto"></select></label>
               <label class="dx-note"><input type="checkbox" id="gf-enabled"> Default day on</label>
               <label class="dx-note">Purchases needed <input class="dx-input" id="gf-min" type="number" min="1" max="20" style="width:80px"></label>
+              <label class="dx-note">Codes one person can use per day <input class="dx-input" id="gf-percode" type="number" min="1" max="20" style="width:80px"></label>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
               <input class="dx-input" id="gf-day" type="date" style="width:auto">
@@ -274,6 +276,7 @@ export async function initGifts() {
     $('gf-save').addEventListener('click', guard(async () => {
       await call('/config', { method: 'PUT', body: JSON.stringify({
         enabled: $('gf-enabled').checked, default_weekday: Number($('gf-weekday').value), min_purchases: Number($('gf-min').value),
+        ...($('gf-percode') ? { codes_per_person: Number($('gf-percode').value) } : {}),
         pool, budget_cap_cedi: Number($('gf-cap').value), data_gift_cost_cedi: Number($('gf-datacost').value), xera_cap: Number($('gf-xcap').value), ...budgetFields() }) });
       await load();
     }));
