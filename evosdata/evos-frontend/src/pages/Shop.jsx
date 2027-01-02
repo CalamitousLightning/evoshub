@@ -301,6 +301,17 @@ export default function Shop({ setPage } = {}) {
       if (!info?.known_number) return;      // new number: the popup shows its result first. Known number: carry on to payment.
     }
 
+    // MTN Express: DataMart's free check runs BEFORE payment, so nobody pays for a number Express can't serve.
+    if (network === "MTN_EXPRESS") {
+      try {
+        const r = await API.post("/express-check", { phoneNumber: phone, bundle });
+        if (r.data?.eligible !== true) { setError(r.data?.message || "Express check is busy right now. Please try again in a few seconds."); return; }
+      } catch {
+        setError("Express check is busy right now. Please try again in a few seconds.");
+        return;
+      }
+    }
+
     // Other networks and known MTN numbers: no check needed, go straight to payment.
     await submitOrder();
   };
@@ -416,7 +427,13 @@ export default function Shop({ setPage } = {}) {
       border: "rgba(45,212,191,0.4)", desc: "Nationwide coverage",
       tile: "#4D9AFF", ink: "#ffffff", mark: "at", logo: "images/airteltigo.png",
     },
-  ];
+    {
+      name: "MTN_EXPRESS", label: "MTN Express", emoji: "⚡", color: "#FFC107",
+      bg: "linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,193,7,0.06))",
+      border: "rgba(255,193,7,0.4)", desc: "Instant MTN, Evos lane",
+      tile: "#1b1b1f", ink: "#FFCC00", mark: "⚡ EXPRESS", logo: null, express: true,
+    },
+  ].filter((n) => !n.express || prices.some((p) => p.network === "MTN_EXPRESS"));   // Express only shows while DataMart offers it
 
   const selectedNetwork = networks.find((n) => n.name === network);
 
@@ -430,6 +447,7 @@ export default function Shop({ setPage } = {}) {
 .sh-bar i { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); }
 .sh-bar i.on { background: linear-gradient(90deg,#ffcf5a,#ffb020); }
 .sh-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sh-tabs.four { grid-template-columns: repeat(2, 1fr); }
 .sh-tab { position: relative; min-height: 84px; padding: 10px 6px; border: 2px solid transparent; border-radius: 16px; background: var(--tile); color: var(--ink); font: 800 15px var(--font-display); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: transform .12s, box-shadow .12s; }
 .sh-tab .mk { width: 62px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #fff; color: var(--tile); font: 900 12px var(--font-display); text-transform: lowercase; letter-spacing: -.02em; }
 .sh-tab .mk { position: relative; overflow: hidden; }
@@ -528,8 +546,8 @@ export default function Shop({ setPage } = {}) {
         {/* ============ NETWORK + BUNDLE (one screen) ============ */}
         {step < 3 && (
           <div className="sh-pick">
-            <LaneStrip />
-            <div className="sh-tabs" role="tablist" aria-label="Network">
+            <LaneStrip network={network} />
+            <div className={`sh-tabs ${networks.length > 3 ? "four" : ""}`} role="tablist" aria-label="Network">
               {networks.map((n) => {
                 const disabled = isOutOfStock(n.name);
                 return (
@@ -543,7 +561,7 @@ export default function Shop({ setPage } = {}) {
                     style={{ "--tile": n.tile, "--ink": n.ink }}
                     onClick={() => { setNetwork(n.name); setStep(2); }}
                   >
-                    <span className="mk" aria-hidden="true"><img src={asset(n.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /><b>{n.mark}</b></span>
+                    <span className="mk" aria-hidden="true">{n.logo && <img src={asset(n.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}<b>{n.mark}</b></span>
                     {n.label}
                     {disabled && <small>Out of stock</small>}
                   </button>
@@ -572,7 +590,7 @@ export default function Shop({ setPage } = {}) {
                       setStep(3);
                     }}
                   >
-                    <span className="top"><i aria-hidden="true"><img src={asset(selectedNetwork?.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /></i>{selectedNetwork?.label}</span>
+                    <span className="top"><i aria-hidden="true">{selectedNetwork?.logo && <img src={asset(selectedNetwork.logo)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}</i>{selectedNetwork?.label}</span>
                     <span className="sh-size">{b.bundle}</span>
                     {soldOut ? <span className="sh-out">Out of stock</span> : <span className="sh-price">GH₵ {Number(b.price).toFixed(2)}</span>}
                   </button>

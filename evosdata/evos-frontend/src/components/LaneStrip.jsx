@@ -95,7 +95,7 @@ const KEY = "evosLanes";
 const EMPTY = { evos: { state: "idle" }, standard: { state: "idle" } };
 const readCache = () => { try { return JSON.parse(localStorage.getItem(KEY)) || EMPTY; } catch { return EMPTY; } };
 
-export default function LaneStrip() {
+export default function LaneStrip({ network }) {
   // Always on screen from the first paint: the last known numbers (saved on this device) show instantly,
   // and fresh ones replace them quietly. Nothing ever sits on a loading state or disappears.
   const [d, setD] = useState(readCache);
@@ -118,7 +118,9 @@ export default function LaneStrip() {
   return (
     <div style={{ margin: "10px 0 12px" }} aria-label="Delivery speed">
       <style>{`@keyframes laneP{50%{opacity:.35}}.lane-dot{animation:laneP 1.8s infinite}.lane-spin{width:11px;height:11px;border:2px solid rgba(255,255,255,.2);border-radius:50%;animation:laneS 1s linear infinite;flex:none}@keyframes laneS{to{transform:rotate(360deg)}}`}</style>
-      <Lane name="Merged lane" accent="#22c55e" lane={pickMerged(d)} />
+      {network === "MTN_EXPRESS"
+        ? <Lane name="Evos lane · MTN Express" accent="#FFCC00" lane={d.express || { state: "idle" }} />
+        : <Lane name="Merged lane" accent="#22c55e" lane={pickMerged(d)} />}
       {d.checked_at && (
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 5, fontSize: 10.5, opacity: 0.65, lineHeight: 1.4 }}>
           <span>Last checked {stamp(d.checked_at)}</span>
