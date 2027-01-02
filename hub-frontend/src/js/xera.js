@@ -12,6 +12,8 @@ import { maybeShowWelcome, startMiningWithOnboarding, resetLaunchSession, showAg
 import { initReadiness, resetReadiness } from './xera-readiness.js';
 import { initNameChange } from './xera-name-change.js';
 import { initAccountDeletion } from './xera-account-deletion.js';
+// While a claim/start is running the buttons stay grey, even when the 1-second timer redraws them.
+const ui = { busy: false, label: '', daily: false };
 
 const token = () => localStorage.getItem('xera_evos_token') || '';
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -327,7 +329,9 @@ function renderDaily(daily) {
         : `Resets ${new Date(daily.next_reset_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
 
     [$('dailyClaimBtn'), $('dailyClaimBtnDash')].forEach((btn) => {
-        if (daily.can_claim) {
+        if (daily.can_claim && ui.daily) {
+            btn.disabled = true;
+        } else if (daily.can_claim) {
             btn.textContent = 'Claim';
             btn.classList.add('ready');
             btn.disabled = false;
@@ -341,6 +345,9 @@ function renderDaily(daily) {
 }
 
 async function claimDaily(btn) {
+    if (ui.daily) return;
+    ui.daily = true;
+    [$('dailyClaimBtn'), $('dailyClaimBtnDash')].forEach((b) => { b.disabled = true; });
     btn.disabled = true;
     $('dailyNote').textContent = '';
     try {
@@ -358,7 +365,9 @@ async function claimDaily(btn) {
         await loadDaily();
     } catch (err) {
         $('dailyNote').textContent = err.message;
-        btn.disabled = false;
+        [$('dailyClaimBtn'), $('dailyClaimBtnDash')].forEach((b) => { b.disabled = false; });
+    } finally {
+        ui.daily = false;
     }
 }
 
@@ -457,6 +466,13 @@ function setMiningLock(on) {
 }
 
 function renderMining() {
+    renderMiningInner();
+    if (ui.busy) {
+        [$('miningAction'), $('miningActionDash')].forEach((b) => { b.disabled = true; b.classList.remove('ready'); if (ui.label) b.textContent = ui.label; });
+    }
+}
+
+function renderMiningInner() {
     const btn = $('miningAction');
     const btnDash = $('miningActionDash');
 
@@ -551,29 +567,29 @@ async function claimWithRetry(sessionId) {
     throw last;
 }
 
-let tapBusy = false;
 async function startOrClaim(btn, errEl) {
     if (!askSignIn('start mining')) return;
-    if (tapBusy) return;                 // extra taps while one is running are ignored
-    tapBusy = true;
+    if (ui.busy) return;                 // extra taps while one is running are ignored
+    ui.busy = true; ui.label = '';
     errEl.textContent = '';
     const both = [$('miningAction'), $('miningActionDash')];
     both.forEach((b) => { b.disabled = true; });
     try {
         if (!mining) {
+            ui.label = 'Starting\u2026'; both.forEach((b) => { b.textContent = ui.label; });
             // Agreement first (if the server requires it), then the real start call.
             const d = await startMiningWithOnboarding(req);
             if (!d) return; // user closed the agreement: nothing started
             mining = d.mining;
             refreshBalance(); // a bonus may have been credited
         } else {
-            both.forEach((b) => { b.textContent = 'Claiming\u2026'; });
+            ui.label = 'Claiming\u2026'; both.forEach((b) => { b.textContent = ui.label; });
             const c = await claimWithRetry(mining.id);
             mining = null;
             if (c && c.new_balance != null) { $('balance').textContent = fmt(c.new_balance); $('balanceWallet').textContent = fmt(c.new_balance); }
             // Straight into the next session: no second tap and no waiting for a full reload.
             try {
-                both.forEach((b) => { b.textContent = 'Starting\u2026'; });
+                ui.label = 'Starting\u2026'; both.forEach((b) => { b.textContent = ui.label; });
                 const d = await startMiningWithOnboarding(req);
                 if (d) mining = d.mining;
             } catch (e2) { errEl.textContent = `Claimed. ${e2.message || 'Tap Start mining to begin again.'}`; }
@@ -583,7 +599,7 @@ async function startOrClaim(btn, errEl) {
     } catch (e) {
         errEl.textContent = e.message;
     } finally {
-        tapBusy = false;
+        ui.busy = false; ui.label = '';
         if (!(mining && new Date(mining.expires_at) > Date.now())) {
             both.forEach((b) => { b.disabled = false; });
             renderMining();
