@@ -184,6 +184,7 @@ const MARKUP = `<div class="gf-root">
               <label class="dx-note">Purchases needed <input class="dx-input" id="gf-min" type="number" min="1" max="20" style="width:80px"></label>
               <label class="dx-note">Codes one person can use per day <input class="dx-input" id="gf-percode" type="number" min="1" max="20" style="width:80px"></label>
             </div>
+            <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="dx-btn" id="gf-savedays">Save these settings</button><span class="dx-note" id="gf-savedays-msg" role="status"></span></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
               <input class="dx-input" id="gf-day" type="date" style="width:auto">
               <select class="dx-select" id="gf-daykind" style="width:auto"><option value="extra">Extra gift day</option><option value="off">Switch this day off</option></select>
@@ -273,6 +274,15 @@ export async function initGifts() {
   if (!wired) {
     wired = true;
     $('gf-addgift').addEventListener('click', () => { pool.push({ kind: 'CEDI', amount: 1, pct: 0 }); drawPool(); });
+    $('gf-savedays').addEventListener('click', async () => {
+      const msg = $('gf-savedays-msg'); msg.textContent = 'Saving...'
+      try {
+        await call('/config', { method: 'PUT', body: JSON.stringify({
+          enabled: $('gf-enabled').checked, default_weekday: Number($('gf-weekday').value), min_purchases: Number($('gf-min').value),
+          codes_per_person: Number($('gf-percode').value) }) })
+        msg.textContent = 'Saved'; await load()
+      } catch (e) { msg.textContent = ''; const er = $('gf-err'); er.textContent = e.message || 'Could not save'; er.hidden = false }
+    })
     $('gf-save').addEventListener('click', guard(async () => {
       await call('/config', { method: 'PUT', body: JSON.stringify({
         enabled: $('gf-enabled').checked, default_weekday: Number($('gf-weekday').value), min_purchases: Number($('gf-min').value),
